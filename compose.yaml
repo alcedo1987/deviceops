@@ -1,29 +1,19 @@
-# Local Developer Preview. Only the compiler needs a module proxy.
+# Local Developer Preview. Use compose.build.yaml to build from source.
+x-server-image: &server-image "${DEVICEOPS_IMAGE:-ghcr.io/qf1987/deviceops:main}"
+
 services:
-  compile:
-    image: golang:1.26.2-bookworm
-    working_dir: /src/server
-    environment:
-      CGO_ENABLED: "0"
-      GOTOOLCHAIN: local
-      GOWORK: "off"
-      GOTELEMETRY: "off"
-      GOPROXY: https://proxy.golang.org
-      GOVCS: "*:off"
-    volumes:
-      - ./server:/src/server:ro
-      - ./protectedproto:/src/protectedproto:ro
-      - programs:/out
-      - modules:/go/pkg/mod
-      - builds:/root/.cache/go-build
+  stage:
+    image: *server-image
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    entrypoint: ["/bin/sh", "-ec"]
     command:
-      - /bin/sh
-      - -ec
       - |
-        go build -mod=readonly -trimpath -buildvcs=false \
-          -ldflags '-X github.com/QF1987/terminal-agent-go/internal/cmd.buildVersion=0.1.0-preview' \
-          -o /out/device-ctl.new ./cmd/device-ctl
+        cp /usr/local/bin/device-ctl /out/device-ctl.new
         mv /out/device-ctl.new /out/device-ctl
+    volumes:
+      - tools:/out
 
   db:
     image: postgres:18.3
@@ -50,20 +40,21 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      compile:
+      stage:
         condition: service_completed_successfully
     volumes:
       - ./docker/preview:/preview:ro
-      - programs:/out:ro
+      - tools:/out:ro
       - bootstrap:/bootstrap
       - state:/state
 
   app:
-    image: postgres:18.3
+    image: *server-image
     networks: [preview, console]
-    user: postgres
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     read_only: true
-    tmpfs: [/tmp, /var/lib/postgresql]
+    tmpfs: [/tmp]
     entrypoint: ["/bin/bash", "/preview/start.sh", "serve"]
     depends_on:
       init:
@@ -76,7 +67,6 @@ services:
       - "127.0.0.1:${DEVICEOPS_PORT:-18080}:8080"
     volumes:
       - ./docker/preview:/preview:ro
-      - programs:/out:ro
       - state:/state
     healthcheck:
       test: ["CMD", "/bin/bash", "/preview/start.sh", "health"]
@@ -92,6 +82,4 @@ volumes:
   database:
   bootstrap:
   state:
-  programs:
-  modules:
-  builds:
+  tools:

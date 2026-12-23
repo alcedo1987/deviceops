@@ -1,0 +1,127 @@
+name: Server Docker image
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/qf1987/deviceops
+  PLATFORMS: linux/amd64,linux/arm64
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    name: Docker build check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            server
+            protectedproto
+            docker/preview
+      - &buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Validate Compose and preview scripts
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.build.yaml config --quiet
+          bash -n docker/preview/start.sh
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: ${{ env.PLATFORMS }}
+          push: false
+
+  publish:
+    if: github.event_name != 'pull_request' && github.repository == 'QF1987/deviceops'
+    name: Publish server image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    concurrency: deviceops-image-${{ github.ref }}
+    steps:
+      - *checkout
+      - *buildx
+      - name: Check destination and select binary version
+        env:
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$PRIVATE_REPO" == true ]]; then
+            status=$(curl -sS -o "$RUNNER_TEMP/package.json" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              "$GITHUB_API_URL/users/$GITHUB_REPOSITORY_OWNER/packages/container/deviceops")
+            # A new GHCR package starts private. Never change package visibility.
+            if [[ "$status" != 404 ]]; then
+              [[ "$status" == 200 ]]
+              jq -e '.visibility == "private"' "$RUNNER_TEMP/package.json"
+            fi
+          fi
+          version=0.1.0-preview
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then version=${GITHUB_REF_NAME#v}; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=raw,value=main,enable={{is_default_branch}}
+            type=ref,event=tag
+            type=sha
+          labels: |
+            org.opencontainers.image.source=https://github.com/QF1987/deviceops
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.version=${{ env.VERSION }}
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
+        with:
+          context: .
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSION=${{ env.VERSION }}
+      - name: Verify published tags, platforms and visibility
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIVATE_REPO: ${{ github.event.repository.private }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while read -r tag; do
+            docker buildx imagetools inspect "$tag" > "$RUNNER_TEMP/manifest"
+            test "$(awk '/^Digest:/ {print $2}' "$RUNNER_TEMP/manifest")" = "$DIGEST"
+            echo "$tag -> $DIGEST"
+          done <<< "$TAGS"
+          docker buildx imagetools inspect "$IMAGE@$DIGEST" --raw | jq -e '
+            [.manifests[] | select(.platform.os == "linux") | {arch: .platform.architecture, digest}]
+            | . as $images | if (map(.arch) | sort) == ["amd64","arm64"] then $images else error("missing platform") end'
+          visibility=$(gh api "users/$GITHUB_REPOSITORY_OWNER/packages/container/deviceops" --jq .visibility)
+          echo "GHCR visibility: $visibility"
+          if [[ "$PRIVATE_REPO" == true ]]; then test "$visibility" = private; fi
+      - name: Pull both platforms and run the native binary
+        env:
+          REF: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+        run: |
+          docker pull --platform linux/arm64 "$REF"
+          docker pull --platform linux/amd64 "$REF"
+          docker run --rm --network none --platform linux/amd64 "$REF" --version | grep -F -- "$VERSION"

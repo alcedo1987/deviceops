@@ -1,0 +1,12 @@
+# Build once and use that same local tag for the app and the init binary.
+services:
+  stage:
+    image: deviceops-preview:local
+    pull_policy: never
+    build:
+      context: .
+      args:
+        VERSION: "${VERSION:-0.1.0-preview}"
+  app:
+    image: deviceops-preview:local
+    pull_policy: never

@@ -1,6 +1,14 @@
 # alcedo DeviceOps 第三方软件与许可清单
 
-本清单覆盖 Developer Preview 源码、随仓嵌入资源和构建声明。锁文件含可选平台包与开发工具。表中记录本地可核对的许可证，不能据此认定二进制或容器已获再分发许可。第三方组件保留各自条款、版权和署名。
+本清单覆盖 Developer Preview 源码、随仓嵌入资源、Go 服务端镜像和构建声明。锁文件含可选平台包与开发工具。表中记录本地可核对的许可证，不能据此认定二进制或容器已获再分发许可。第三方组件保留各自条款、版权和署名。
+
+## Go 服务端容器
+
+本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，不含 C++ Agent 或 `libtorrent`）。多平台设备端二进制与安装包暂未发布，计划于后续版本提供。
+
+- 镜像内 `/licenses/` 包含项目的 `LICENSE`、`NOTICE` 和本清单。仓内共享协议模块同用项目许可。嵌入 Web 资源中的声明随服务端一起保留。
+- `/licenses/go/` 提供 Go 运行库许可、专利声明、版本与标准库所带依赖声明。`/licenses/modules.txt` 是目标架构下的外部模块列表，`/licenses/modules/<路径>@<版本>/` 保留上游许可、NOTICE 等原文。构建时将 `go list -deps` 与二进制中的模块记录核对。下方全仓依赖表的范围大于该镜像。
+- 运行基底为 `debian:bookworm-slim`。`/licenses/debian/packages/` 指向系统包文档（各包的 `copyright`），`common-licenses/` 指向 Debian 通用许可。公共 CA 证书束来自构建镜像，同目录提供 `ca-certificates.copyright`。时区数据和 Bash 由运行基底提供。PostgreSQL 单独运行。
 
 ## 随源码交付的内容
 
@@ -24,7 +32,7 @@
 
 ## Go
 
-预览源码包内五份 go.mod 的直接和间接 require 去除仓内 replace 后，按模块与版本去重共 33 项。依据为本地同版本模块的许可文件或上述随仓原文。目录列按 go.mod 所在目录简称列示。go.sum 中仅作校验的历史记录未计入。分发二进制时需按目标平台、构建标签和实际链接模块补齐原文及 NOTICE，尤其是 Prometheus、gRPC、YAML 和 Go 运行库。
+预览源码包内五份 go.mod 的直接和间接 require 去除仓内 replace 后，按模块与版本去重共 33 项。依据为本地同版本模块的许可文件或上述随仓原文。目录列按 go.mod 所在目录简称列示。go.sum 中仅作校验的历史记录未计入。自行分发其他二进制时，需按目标平台、构建标签和实际链接模块另行核对原文及 NOTICE。
 
 | 模块 | 版本 | 许可 | 声明目录 |
 |---|---|---|---|
@@ -70,7 +78,7 @@
 | libtorrent-rasterbar 2.0.13 | 本地 LICENSE、include/libtorrent/aux_/route.h、动态库引用表 | 主许可 BSD-3-Clause。附录包括 Boost、zlib 风格及公有领域片段，路由头带 Apple APSL 2.0 和 Berkeley 四条款。头文件和库均未随源码提交。动态库还引用 OpenSSL 3。再分发前核实所用源文件、修改、广告署名及分发义务，不将其重许可为项目代码。 |
 | Abseil、c-ares、RE2、Boost、SQLite、nlohmann/json | 本机包的 SBOM 元数据和 CMake 选择项 | 分别标为 Apache-2.0、MIT、BSD-3-Clause、BSL-1.0、SQLite blessing、MIT。核对实际版本和链接范围。系统 SDK、Windows VC 运行库需单独核对再分发授权。 |
 | 可选平台组件 | device-agent/CMakeLists.txt 和子目录 | curl、XCB、xkbcommon、libsystemd、GTK4、GIO、PipeWire、libei 等未随仓。按实际构建逐项核对，特别是 LGPL 系列库的版本、链接方式和替换条件。RFB 源文件注明依据 RFC 6143，不能由注释推定第三方权属。 |
-| 快速启动 | compose.yaml | 官方 golang:1.26.2-bookworm 和 postgres:18.3 由用户本地获取，仅提供编排与脚本。未打包镜像、编译结果或依赖缓存。 |
+| 快速启动 | compose.yaml | 默认拉取上述 Go 服务端镜像和官方 postgres:18.3。源码方式使用 golang:1.26.2-bookworm 构建，运行镜像不含编译器与依赖缓存。 |
 | 容器与演示环境 | server/deploy/remote-desktop、device-agent/docker | 引用了 Guacamole 和 guacd 1.5.5、Temurin 21、Ubuntu 24.04、Alpine 3.20、opentracker、socat。仓内只有配方和项目扩展。预制镜像分发前单独盘点所有系统包、许可与源码提供义务。 |
 
 ## Android

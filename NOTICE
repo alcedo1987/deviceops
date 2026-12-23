@@ -1,8 +1,10 @@
 alcedo DeviceOps
 Copyright 2026 alcedo1987
 
-Developer Preview source only.
-No binaries or prebuilt images are included in this preview.
+Developer Preview includes source and a Go server container image
+(ghcr.io/qf1987/deviceops). The image excludes the C++ Agent and libtorrent.
+Multi-platform device binaries and installers are planned for a later release.
+The image carries project and third-party notices under /licenses/.
 
 This project includes Terminal Agent code.
 Copyright 2026 Terminal Agent Contributors

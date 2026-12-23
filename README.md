@@ -4,7 +4,7 @@
 
 DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看设备状态与配置，按范围安排发布，跟踪执行进度和审计记录。设备端负责上报和执行，服务端按会话、角色和设备范围检查每次请求。
 
-源码仓库 [QF1987/deviceops](https://github.com/QF1987/deviceops)。本预览仅提供源码，不含二进制或预制镜像。
+源码仓库 [QF1987/deviceops](https://github.com/QF1987/deviceops)。本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，不含 C++ Agent 或 `libtorrent`）。多平台设备端二进制与安装包暂未发布，计划于后续版本提供。
 
 [快速启动](#15-分钟快速启动) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
@@ -25,50 +25,69 @@ DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看�
 
 ## 15 分钟快速启动
 
-准备支持 Linux 容器的 Docker 和新版 Compose 插件（`docker compose up --help` 应包含 `--wait`、`--wait-timeout`）。在解压后的源码根目录运行。宿主机无需安装 Go、Node.js 或 PostgreSQL，也无需接入设备或配置 AI 密钥。
+在与镜像版本匹配的仓库根目录运行。准备支持 Linux 容器的 Docker 和新版 Compose 插件（`docker compose up --help` 应包含 `--wait`、`--wait-timeout`）。不需要在宿主机安装 Go、Node.js 或 PostgreSQL，也无需接入设备或配置 AI 密钥。
+
+默认从 GHCR 拉取 `ghcr.io/qf1987/deviceops:main`（Linux amd64 / arm64）和官方 `postgres:18.3`。包为 Private 时，先用有读取权限的 GitHub 账号登录 `docker login ghcr.io -u YOUR_GITHUB_USERNAME`，在密码提示中输入具有 `read:packages` 的个人访问令牌（classic）。不要把令牌写进命令、Compose 文件或日志。无包访问权限时可用下方源码方式。
 
 ```sh
+docker compose pull
 docker compose up -d --wait --wait-timeout 900
 docker compose ps -a
 docker compose exec -T db cat /bootstrap/admin-password
 ```
 
-1. 确认 `db` 和 `app` 为 `healthy`，`compile` 和 `init` 为 `Exited (0)`。最后一条命令只在本机终端显示初始口令，请勿分享或写入日志。
+1. 确认 `db` 和 `app` 为 `healthy`，`stage` 和 `init` 为 `Exited (0)`。最后一条命令只在本机终端显示初始口令，请勿分享或写入日志。
 2. 打开 [本机控制台](http://127.0.0.1:18080/login)，以 `admin` 和该口令登录。登录后请修改口令。初始口令文件不会随改密更新。
 3. 打开 **设备管理**，或登录后访问 [设备列表](http://127.0.0.1:18080/dashboard/devices)。新库应显示 39 台药房示例设备，可点开一台查看资料。示例数据用于熟悉界面，设备没有实际连接。
 
-第一次运行会按需获取官方 `golang:1.26.2-bookworm` 和 `postgres:18.3` 镜像。编译容器通过 `proxy.golang.org` 获取锁定模块，从源码编译 Full 服务端，使用随仓嵌入的 Web 资源。初始化容器完成迁移、校验和示例数据写入。15 分钟是启动目标，首次下载耗时取决于网络和缓存。等待超时后可以查看日志，修复问题后重跑启动命令。
+`stage` 断网复制镜像内的 `device-ctl` 到专用卷。`init` 在 PostgreSQL 镜像中用该程序执行迁移、校验和示例数据初始化。`app` 以非 root 用户运行，使用独立应用角色，不挂载管理口令卷。15 分钟是启动目标，首次下载耗时取决于网络和缓存。
+
+`main` 会随主分支更新。需要固定版本时，在拉取前设置 `DEVICEOPS_IMAGE` 为完整镜像引用，例如 `ghcr.io/qf1987/deviceops@sha256:<摘要>`。推送 Git Tag `v0.1.0-preview` 并成功构建后，也可使用 `ghcr.io/qf1987/deviceops:v0.1.0-preview`。
 
 ### 停止、重启和排查
 
 ```sh
-docker compose logs --tail=50 compile db init app
+docker compose logs --tail=50 stage db init app
 docker compose down
 docker compose up -d --wait --wait-timeout 900
 ```
 
 - `down` 保留本项目的数据卷。使用同一目录和项目名重新启动，保留数据库、文件和口令。只有确定丢弃该预览全部数据时才执行 `docker compose down -v`。
 - 端口占用时，在同一终端先执行 `export DEVICEOPS_PORT=18081`，再启动并访问 `http://127.0.0.1:18081/login`。默认只有 HTTP 映射到宿主机回环，数据库、设备 gRPC 和指标端口都不对宿主机发布。
-- 若编译失败，检查镜像与模块代理是否可用。若初始化失败，检查数据库健康状态及卷是否完整。请勿把已有业务库或生产数据卷接入此编排。
+- 若拉取失败，检查 GHCR 权限、镜像标签和网络。若初始化失败，检查数据库健康状态及卷是否完整。请勿把已有业务库或生产数据卷接入此编排。
 - 这是单机 HTTP 预览。数据库管理口令、应用口令和初始登录口令随机生成，保存在 Docker 卷中。能管理本机 Docker 的人员可以访问这些数据。对外部署前请阅读[部署说明](docs/deployment.md)，配置 TLS、访问策略、备份和独立凭据。
 
-### 已有离线缓存
+<details>
+<summary>从源码构建或离线启动</summary>
 
-预先在本机准备上述两个镜像及与 `server/go.sum` 匹配的 Go 文件代理目录（通常是模块缓存的 `cache/download`）。在 macOS 或 Linux 的独立终端执行以下命令，将路径换成已有缓存的绝对路径。保持这两个环境变量，再使用上面的查看口令、排查和停止命令。
+在 macOS 或 Linux 独立终端中设置 `COMPOSE_FILE`，后续查看口令、排查和停止都在同一终端执行。源码方式使用 BuildKit 在 `golang:1.26.2-bookworm` 中通过 `proxy.golang.org` 读取锁定模块，嵌入随仓 Web 资源，生成本地 `deviceops-preview:local`，无需访问 GHCR。
+
+```sh
+export COMPOSE_FILE=compose.yaml:compose.build.yaml
+docker compose build stage
+docker compose up -d --wait --wait-timeout 900
+docker compose exec -T db cat /bootstrap/admin-password
+```
+
+若已缓存服务端和 PostgreSQL 镜像，直接用默认配置执行 `docker compose up -d --pull never --wait --wait-timeout 900`。要**离线编译**，请使用能访问本地镜像的 Docker BuildKit，预先缓存 `golang:1.26.2-bookworm`、`debian:bookworm-slim` 和 `postgres:18.3`，并准备与 `server/go.sum` 匹配的 Go 文件代理目录。将下方路径换成其绝对路径。
 
 ```sh
 export DEVICEOPS_GO_PROXY_DIR=/absolute/path/to/cache/download
-export COMPOSE_FILE=compose.yaml:docker/preview/offline.yaml
-docker compose up -d --wait --wait-timeout 900 --pull never
+export COMPOSE_FILE=compose.yaml:compose.build.yaml:docker/preview/offline.yaml
+docker compose build stage
+docker compose up -d --pull never --wait --wait-timeout 900
+docker compose exec -T db cat /bootstrap/admin-password
 ```
 
-离线配置关闭编译容器的网络，只读挂载本地代理。Go 日志仍会显示 `downloading`。缺少依赖时会停止编译。
+离线配置关闭构建步骤的网络，只读挂载本地 Go 代理。Go 日志仍会显示 `downloading`。缺少依赖时构建会失败。
+
+</details>
 
 ## 平台支持矩阵
 
 | 组件或平台 | 本预览验证范围 |
 |---|---|
-| 服务端与 Web · Docker Compose | 已在本机 Linux arm64 容器中用缓存从源码启动。Chromium 实测登录、总览、39 台演示设备列表及详情。 |
+| 服务端与 Web · Docker Compose | 本地 Linux arm64 容器实测服务端镜像冷启动、登录、查询 39 台设备和保留卷重建。Chromium 实测登录、总览、39 台演示设备列表及详情。 |
 | macOS arm64 Agent | 已完成本地 Full 编译与 9 项 CTest。未验收实机接入，不提供安装包。 |
 | Windows Agent | 提供源码和平台脚本。本预览未做 Windows 实机验证。 |
 | Linux Agent | 提供源码。本预览未做 Linux 设备实机验证。 |
@@ -96,6 +115,6 @@ Full 是本预览的源码与构建基线。快速启动只运行服务端、Web
 
 ## 许可与反馈
 
-自有源码由 alcedo1987 署名，采用 [Apache-2.0](LICENSE)。保留的版权声明见 [NOTICE](NOTICE)。第三方组件沿用[各自的许可条款](THIRD_PARTY_NOTICES.md)。本预览不分发二进制或预制镜像。
+自有源码由 alcedo1987 署名，采用 [Apache-2.0](LICENSE)。保留的版权声明见 [NOTICE](NOTICE)。第三方组件沿用[各自的许可条款](THIRD_PARTY_NOTICES.md)。服务端镜像内的许可与声明见 `/licenses/`。
 
 安全问题请按[安全报告说明](SECURITY.md)私下提交。普通问题请在 Issue 中附上预览版本、操作系统与架构、Compose 版本、最短复现步骤和脱敏后的错误信息。请勿提交口令、会话信息、设备标识或真实业务数据。

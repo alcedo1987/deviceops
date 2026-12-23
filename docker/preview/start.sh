@@ -54,7 +54,7 @@ SQL
     ;;
   serve)
     application_dsn
-    exec /out/device-ctl serve --metrics-loopback --base-url "http://127.0.0.1:$DEVICEOPS_PORT"
+    exec /usr/local/bin/device-ctl serve --metrics-loopback --base-url "http://127.0.0.1:$DEVICEOPS_PORT"
     ;;
   health)
     exec 3<>/dev/tcp/127.0.0.1/8080

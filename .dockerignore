@@ -1,0 +1,21 @@
+# Only the server, its local Go module and build inputs belong in this context.
+**
+!LICENSE
+!NOTICE
+!THIRD_PARTY_NOTICES.md
+!docker/preview/licenses.sh
+!server/go.mod
+!server/go.sum
+!server/cmd/device-ctl/**
+!server/gen/**
+!server/internal/**
+!protectedproto/**
+**/*_test.go
+**/testdata/**
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.log
+**/.DS_Store

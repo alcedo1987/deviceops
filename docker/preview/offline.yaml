@@ -1,13 +1,9 @@
-# Paths are relative to the first Compose file (compose.yaml).
+# Apply after compose.yaml and compose.build.yaml. Cache all base images first.
 services:
-  compile:
-    network_mode: none
-    environment:
-      GOPROXY: file:///proxy
-    volumes:
-      - type: bind
-        source: ${DEVICEOPS_GO_PROXY_DIR:?Set the absolute path to Go cache/download}
-        target: /proxy
-        read_only: true
-        bind:
-          create_host_path: false
+  stage:
+    build:
+      network: none
+      args:
+        GOPROXY: file:///proxy
+      additional_contexts:
+        gomodproxy: ${DEVICEOPS_GO_PROXY_DIR:?Set the absolute path to Go cache/download}
