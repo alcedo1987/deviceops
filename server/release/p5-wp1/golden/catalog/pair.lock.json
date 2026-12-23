@@ -1,0 +1,24 @@
+{
+  "descriptorSha256": "93a3d57d6111f28c20dde5a9767102be47e9aefe5f4441c1dc4aff23338f5180",
+  "draftSha256": "42bcf88b309bb203e74fa22ae4ecc79e7006bdc24c1edd7956c7b3507482f062",
+  "protoLockSha256": "eae6a2805f92d882e9c8c6166172d3e873dac8d72edb3a12813c5b465ca3fed2",
+  "repositories": {
+    "backend": {
+      "anchor": "1869360af0c14b489c48f8fcb3c1cc6e162f5c04",
+      "anchorTree": "e1b2f88d08ecba071bccff66ca92c054f93e2dfe",
+      "commit": "1869360af0c14b489c48f8fcb3c1cc6e162f5c04",
+      "targetMain": "97e8652795d3c549bd3f4b8379896f086ef7f885",
+      "targetMainTree": "dd41be9db7fbe7f83f21b7b27808a0a49d6c2bec",
+      "tree": "e1b2f88d08ecba071bccff66ca92c054f93e2dfe"
+    },
+    "client": {
+      "anchor": "82cd79d42861a4557dea093515876896a8c68ca2",
+      "anchorTree": "b99156266debd8e222aa750266c3f3378b420722",
+      "commit": "82cd79d42861a4557dea093515876896a8c68ca2",
+      "targetMain": "c148698d7002ce2760a40ed9cf28ca042632f23f",
+      "targetMainTree": "131481b144b92c93ac753cefd4d4c124e3852f60",
+      "tree": "b99156266debd8e222aa750266c3f3378b420722"
+    }
+  },
+  "schema": "deviceops.p5.wp1.pair-lock.v1"
+}

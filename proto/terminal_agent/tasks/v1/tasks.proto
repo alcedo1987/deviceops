@@ -1,0 +1,160 @@
+syntax = "proto3";
+
+package terminal_agent.tasks.v1;
+option go_package = "github.com/QF1987/terminal-agent-go/gen/terminal_agent/tasks/v1;tasksv1";
+
+enum ChildState {
+  CHILD_STATE_UNSPECIFIED = 0;
+  CHILD_STATE_UNEXPANDED = 1;
+  CHILD_STATE_WAITING = 2;
+  CHILD_STATE_ACTIVE = 3;
+  CHILD_STATE_SUCCEEDED = 4;
+  CHILD_STATE_FAILED = 5;
+  CHILD_STATE_CANCELLED = 6;
+  CHILD_STATE_EXCLUDED = 7;
+  CHILD_STATE_UNKNOWN = 8;
+}
+enum ParentState {
+  PARENT_STATE_UNSPECIFIED = 0;
+  PARENT_STATE_RUNNING = 1;
+  PARENT_STATE_CANCELLING = 2;
+  PARENT_STATE_SUCCEEDED = 3;
+  PARENT_STATE_PARTIAL = 4;
+  PARENT_STATE_FAILED = 5;
+  PARENT_STATE_CANCELLED = 6;
+  PARENT_STATE_BLOCKED = 7;
+}
+enum CompletionPolicy {
+  COMPLETION_POLICY_UNSPECIFIED = 0;
+  COMPLETION_POLICY_ALL = 1;
+  COMPLETION_POLICY_AT_LEAST = 2;
+}
+enum AckCode {
+  ACK_CODE_UNSPECIFIED = 0;
+  ACK_CODE_COMMITTED = 1;
+  ACK_CODE_DUPLICATE = 2;
+  ACK_CODE_CONFLICT = 3;
+  ACK_CODE_REJECTED = 4;
+  ACK_CODE_STALE = 5;
+  ACK_CODE_CANCELLED = 6;
+  ACK_CODE_EXPIRED = 7;
+}
+enum Effect {
+  EFFECT_UNSPECIFIED = 0;
+  EFFECT_NOT_STARTED = 1;
+  EFFECT_IN_PROGRESS = 2;
+  EFFECT_VERIFIED_SUCCESS = 3;
+  EFFECT_VERIFIED_FAILURE = 4;
+  EFFECT_VERIFIED_STOPPED = 5;
+  EFFECT_UNKNOWN = 6;
+}
+message FrozenTarget {
+  string device_id = 1;
+  string resource_id = 2;
+  uint64 generation = 3;
+  string site_id = 4;
+  string partition_id = 5;
+  uint32 action_ordinal = 6;
+}
+message Budget {
+  uint32 max_targets = 1;
+  uint32 max_active = 2;
+  uint32 max_dispatch_attempts_per_operation = 3;
+  uint32 max_active_per_site = 4;
+  uint32 max_active_per_partition = 5;
+}
+message SubmitPlanRequest {
+  uint32 schema_major = 1;
+  string request_key = 2;
+  string snapshot_id = 3;
+  bytes snapshot_sha256 = 4;
+  string action_profile = 5;
+  uint32 action_revision = 6;
+  bytes action_sha256 = 7;
+  int64 deadline_unix_ms = 8;
+  Budget budget = 9;
+  CompletionPolicy completion = 10;
+  optional uint32 required_successes = 11;
+}
+message TaskRef {
+  string parent_id = 1;
+  uint64 plan_version = 2;
+}
+message CancelRequest {
+  TaskRef task = 1;
+  string request_key = 2;
+}
+message TaskCounts {
+  optional uint64 total = 1;
+  uint64 unexpanded = 2;
+  uint64 waiting = 3;
+  uint64 active = 4;
+  uint64 succeeded = 5;
+  uint64 failed = 6;
+  uint64 cancelled = 7;
+  uint64 excluded = 8;
+  uint64 unknown = 9;
+}
+message TaskView {
+  TaskRef task = 1;
+  uint64 view_version = 2;
+  ParentState state = 3;
+  TaskCounts counts = 4;
+  optional uint64 cancel_version = 5;
+  bool dispatch_closed = 6;
+  bool cleanup_complete = 7;
+}
+message PollRequest {
+  uint32 schema_major = 1;
+  uint32 max_offers = 2;
+}
+message OperationOffer {
+  uint32 schema_major = 1;
+  TaskRef task = 2;
+  string child_id = 3;
+  string operation_id = 4;
+  FrozenTarget target = 5;
+  string action_profile = 6;
+  uint32 action_revision = 7;
+  bytes action_sha256 = 8;
+  uint64 dispatch_fence = 9;
+  uint32 attempt = 10;
+  int64 permit_deadline_unix_ms = 11;
+}
+message ClaimRequest {
+  string operation_id = 1;
+  uint64 dispatch_fence = 2;
+  string attempt_key = 3;
+  uint64 generation = 4;
+  bytes action_sha256 = 5;
+}
+message ClaimReply {
+  AckCode code = 1;
+  string operation_id = 2;
+  string claim_id = 3;
+  int64 issued_unix_ms = 4;
+}
+message OperationReport {
+  uint32 schema_major = 1;
+  string operation_id = 2;
+  string claim_id = 3;
+  uint64 generation = 4;
+  uint64 event_seq = 5;
+  Effect effect = 6;
+  bytes evidence_sha256 = 7;
+  optional uint64 elapsed_ms = 8;
+}
+message ReportAck {
+  AckCode code = 1;
+  string operation_id = 2;
+  uint64 event_seq = 3;
+  optional int64 first_received_unix_ms = 4;
+}
+service TaskOrchestrationService {
+  rpc SubmitPlan(SubmitPlanRequest) returns (TaskView);
+  rpc Cancel(CancelRequest) returns (TaskView);
+  rpc GetTask(TaskRef) returns (TaskView);
+  rpc PollOperations(PollRequest) returns (stream OperationOffer);
+  rpc ClaimOperation(ClaimRequest) returns (ClaimReply);
+  rpc ReportOperation(OperationReport) returns (ReportAck);
+}

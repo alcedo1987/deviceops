@@ -1,0 +1,163 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+def protectedRecoveryLab = providers.gradleProperty('deviceOpsProtectedRecoveryLab').orNull == 'true'
+def taskJournal = protectedRecoveryLab || providers.gradleProperty('deviceOpsTaskJournal').orNull == 'true'
+def androidRemoteAssistance = providers.gradleProperty('deviceOpsAndroidRemoteAssistance').orNull == 'true'
+def setupPairing = providers.gradleProperty('deviceOpsSetupPairing').orNull == 'true'
+def setupOrigins = providers.gradleProperty('deviceOpsSetupOrigins').getOrElse('')
+def setupGrpc = providers.gradleProperty('deviceOpsSetupGrpcAddress').getOrElse('')
+def setupServerName = providers.gradleProperty('deviceOpsSetupTlsServerName').getOrElse('')
+def setupGrpcCaSHA = providers.gradleProperty('deviceOpsSetupGrpcCaSHA256').getOrElse('')
+def setupApkSignerSHA = providers.gradleProperty('deviceOpsSetupApkSignerSHA256').getOrElse('')
+def setupHttpsCA = ''
+if (setupPairing) {
+    if (protectedRecoveryLab) throw new GradleException('DeviceOps setup pairing cannot use the protected recovery lab configuration')
+    if (setupOrigins.length() > 2048 || setupOrigins.split(',', -1).any { !it.startsWith('https://') } ||
+            setupGrpc.isEmpty() || setupGrpc.length() > 300 || setupServerName.isEmpty() || setupServerName.length() > 253 ||
+            !(setupApkSignerSHA ==~ /[a-f0-9]{64}/) || (!setupGrpcCaSHA.isEmpty() && !(setupGrpcCaSHA ==~ /[a-f0-9]{64}/))) {
+        throw new GradleException('Invalid public DeviceOps setup trust configuration')
+    }
+    def caPath = providers.gradleProperty('deviceOpsSetupHttpsCAFile').orNull
+    if (caPath != null) {
+        def ca = file(caPath)
+        if (!ca.isFile() || ca.length() < 1 || ca.length() > 16384) throw new GradleException('Invalid DeviceOps HTTPS CA PEM')
+        setupHttpsCA = ca.getText('US-ASCII')
+        if (!setupHttpsCA.startsWith('-----BEGIN CERTIFICATE-----') ||
+                setupHttpsCA.contains('PRIVATE KEY')) throw new GradleException('DeviceOps HTTPS trust file must contain public certificates')
+    }
+}
+
+android {
+    namespace 'com.deviceagent'
+    compileSdk 34
+    ndkVersion '30.0.14904198'
+
+    defaultConfig {
+        applicationId "com.deviceagent"
+        minSdk 24
+        targetSdk 34
+        versionCode 83
+        versionName "2.2.0-fix48"
+
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
+
+        buildConfigField "String", "DEFAULT_SERVER_URL", "\"http://127.0.0.1:8080\""
+        buildConfigField "String", "DEFAULT_DEVICE_ID", "\"ANDROID-001\""
+        buildConfigField "String", "NORMAL_INSTALL_METHOD", "\"session_commit\""
+        buildConfigField "boolean", "PROTECTED_RECOVERY_LAB", "false"
+        buildConfigField "boolean", "SETUP_PAIRING", setupPairing.toString()
+        buildConfigField "String", "SETUP_ORIGINS", groovy.json.JsonOutput.toJson(setupPairing ? setupOrigins : '')
+        resValue "string", "deviceops_setup_grpc_address", setupPairing ? setupGrpc : ''
+        resValue "string", "deviceops_setup_tls_server_name", setupPairing ? setupServerName : ''
+        resValue "string", "deviceops_setup_grpc_ca_sha256", setupPairing ? setupGrpcCaSHA : ''
+        resValue "string", "deviceops_setup_apk_signer_sha256", setupPairing ? setupApkSignerSHA : ''
+        resValue "string", "deviceops_setup_https_ca_base64", setupHttpsCA.getBytes('US-ASCII').encodeBase64().toString()
+
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_shared", "-DDEVICE_AGENT_JARVIS_RECOVERY=OFF"
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable true
+            manifestPlaceholders.androidRemoteAssistanceEnabled = androidRemoteAssistance.toString()
+            externalNativeBuild {
+                cmake {
+                    arguments "-DDEVICE_AGENT_REMOTE_DESKTOP=${androidRemoteAssistance ? 'ON' : 'OFF'}",
+                            "-DDEVICE_AGENT_LAB_RECOVERY=${protectedRecoveryLab ? 'ON' : 'OFF'}",
+                            "-DDEVICE_AGENT_ANDROID_REMOTE_ASSISTANCE=${androidRemoteAssistance ? 'ON' : 'OFF'}"
+                    if (androidRemoteAssistance) {
+                        arguments "-DDEVICE_AGENT_ANDROID_TLS_INCLUDE=${providers.gradleProperty('deviceOpsAndroidTlsInclude').get()}"
+                    }
+                }
+            }
+            if (protectedRecoveryLab) {
+                buildConfigField "boolean", "PROTECTED_RECOVERY_LAB", "true"
+            }
+            if (taskJournal) {
+                externalNativeBuild {
+                    cmake {
+                        arguments "-DDEVICE_AGENT_TASK_ORCHESTRATION=ON",
+                                "-DDEVICE_TASKS_HOST_PROTOC=${providers.gradleProperty('deviceOpsTaskProtoc').get()}",
+                                "-DDEVICE_TASKS_HOST_GRPC_PLUGIN=${providers.gradleProperty('deviceOpsTaskGrpcPlugin').get()}"
+                    }
+                }
+            }
+        }
+        release {
+            minifyEnabled false
+            externalNativeBuild {
+                cmake {
+                    arguments "-DDEVICE_AGENT_ANDROID_REMOTE_ASSISTANCE=OFF", "-DDEVICE_AGENT_REMOTE_DESKTOP=OFF",
+                            "-DDEVICE_AGENT_LAB_RECOVERY=OFF", "-DDEVICE_AGENT_TASK_ORCHESTRATION=OFF"
+                }
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    // CMake 配置
+    externalNativeBuild {
+        cmake {
+            path "../../CMakeLists.txt"
+            version "3.22.1"
+        }
+    }
+
+    // 启用 Prefab（从 AAR 中导出 native 库给 CMake 使用）
+    // 需要 Android Gradle Plugin 8.2+
+    buildFeatures {
+        buildConfig = true
+        prefab true
+    }
+
+    // 安装方式 flavor
+    flavorDimensions += "installer"
+    productFlavors {
+        silent {
+            dimension "installer"
+            buildConfigField "String", "INSTALL_MODE", "\"silent\""
+        }
+        custom {
+            dimension "installer"
+            buildConfigField "String", "INSTALL_MODE", "\"custom\""
+        }
+        normal {
+            dimension "installer"
+            buildConfigField "String", "INSTALL_MODE", "\"normal\""
+            // 普通安装实现方式：action_view（默认,MIUI兼容）| session_commit（标准API）
+            buildConfigField "String", "NORMAL_INSTALL_METHOD", "\"action_view\""
+        }
+    }
+}
+
+dependencies {
+    // gRPC Android (包含 Java API + native .so)
+    implementation 'io.grpc:grpc-android:1.62.2'
+    implementation 'io.grpc:grpc-okhttp:1.62.2'  // gRPC 使用 OkHttp
+    implementation 'com.google.protobuf:protobuf-javalite:3.25.3'
+
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'org.json:json:20231013'
+    implementation 'androidx.core:core-ktx:1.12.0'
+    implementation 'androidx.lifecycle:lifecycle-service:2.7.0'
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.22'
+
+    testImplementation 'junit:junit:4.13.2'
+}

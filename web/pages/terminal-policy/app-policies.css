@@ -1,0 +1,186 @@
+.terminal-app-readonly, .terminal-app-field small, .terminal-app-editor-section small, .terminal-app-sources {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.terminal-app-code-list { display: grid; min-width: 0; }
+
+.terminal-app-table .shared-table .shared-atomic { display: flex; }
+
+@media (min-width: 768px) {
+  .terminal-app-table .shared-table th:nth-child(2) { width: 16%; }
+  .terminal-app-table .shared-table th:nth-child(3) { width: 23%; }
+  .terminal-app-table .shared-table th:nth-child(4) { width: 15%; }
+  .terminal-app-table .shared-table th:nth-child(5) { width: 19%; }
+  .terminal-app-table .shared-table th:nth-child(6) { width: 67px; }
+  .terminal-app-table .shared-table th:last-child { width: 91px; }
+}
+
+.terminal-app-overlay.shared-overlay[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.terminal-app-drawer.shared-overlay {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(670px, 100vw);
+  height: 100dvh;
+  max-height: 100dvh;
+  border-inline-end: 0;
+  border-radius: 14px 0 0 14px;
+}
+
+.terminal-app-confirm.shared-overlay { width: min(510px, calc(100% - 32px)); }
+
+.terminal-app-overlay .shared-overlay-heading p, .terminal-app-service-picker .shared-overlay-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.terminal-app-overlay > .shared-overlay-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+}
+
+.terminal-app-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.terminal-app-form-body {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.terminal-app-service-picker.shared-overlay { width: min(690px, calc(100% - 32px)); }
+
+.terminal-app-service-picker .shared-overlay-content {
+  display: grid;
+  gap: 12px;
+}
+
+.terminal-app-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #554660;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.terminal-app-field small { font-weight: 400; }
+
+.terminal-app-field :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.terminal-app-field input { min-height: 36px; }
+.terminal-app-field textarea { resize: vertical; }
+
+.terminal-app-grid, .terminal-app-editor-line {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.terminal-app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.terminal-app-editor-line { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+
+.terminal-app-editor-section {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbf9fd;
+}
+
+.terminal-app-editor-section h3 { margin: 0; font-size: 13px; font-weight: 700; }
+.terminal-app-editor-section > button { justify-self: start; }
+
+.terminal-app-services {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terminal-app-service-picker .terminal-app-services {
+  max-height: min(50dvh, 440px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.terminal-app-service-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.terminal-app-service-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.terminal-app-service-check input { flex: none; accent-color: var(--accent); }
+.terminal-app-sources { overflow-wrap: anywhere; }
+
+.terminal-app-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.terminal-app-form > footer {
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.terminal-app-service-option .terminal-policy-action { min-height: 28px; padding-block: 3px; }
+.terminal-app-error { margin: 0; color: #a12441; font-size: 12px; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .terminal-app-drawer.shared-overlay { border-radius: 0; }
+  .terminal-app-grid { grid-template-columns: minmax(0, 1fr); }
+  .terminal-app-service-picker .shared-overlay-content, .terminal-app-form-body, .terminal-app-form > footer { padding: 12px; }
+}

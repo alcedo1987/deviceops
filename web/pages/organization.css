@@ -1,0 +1,47 @@
+.organization-workspace-page { display: grid; gap: 14px; min-width: 0; color: var(--ink); }
+.organization-page-heading h1 { margin: 0; font-size: 31px; line-height: 1.2; letter-spacing: -.04em; }
+.organization-page-heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+.organization-tabs { display: flex; flex-wrap: wrap; gap: 0 12px; border-bottom: 1px solid var(--line); }
+.organization-tabs > a {
+  margin-block-end: -1px;
+  padding: 8px 8px 10px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.organization-tabs > a:hover, .organization-tabs > a[aria-current="page"] { color: var(--accent); }
+.organization-tabs > a[aria-current="page"] { border-bottom-color: var(--accent); }
+
+@media (max-width: 767px) {
+  .organization-workspace-page { gap: 11px; }
+  .organization-page-heading h1 { font-size: 25px; }
+  .organization-page-heading p { font-size: 12px; }
+  .organization-tabs { gap: 0 6px; }
+}
+
+.organization-page, .organization-split, .organization-split > section,
+.organization-batch-confirm, .organization-device { min-width: 0; }
+.organization-heading, .organization-batch-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.organization-heading h1, .organization-split h2 { margin: 0; }
+.organization-split h2 { font-size: 1.08rem; margin-block-end: 8px; }
+.organization-path, .organization-dimensions { margin: 0; padding-inline-start: 1.4rem; min-width: 0; }
+.organization-dimensions li { border-bottom: 1px solid #eee7f3; padding-block: 4px; }
+.organization-dimensions li > span { margin-inline-end: 5px; }
+.organization-dimensions .organization-actions { display: inline-flex; flex-wrap: wrap; }
+.organization-actions button, .organization-heading button { white-space: nowrap; }
+.organization-batch-confirm p { margin: 0; flex: none; }
+.organization-batch-confirm > label { flex-basis: 100%; }
+.organization-check { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.organization-check input { flex: none; }
+.organization-device { display: grid; align-content: start; gap: 2px; }
+.organization-device a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.organization-wrap { overflow-wrap: anywhere; }
+.organization-value-title { margin-block-start: 0; }

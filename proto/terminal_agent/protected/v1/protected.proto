@@ -1,0 +1,51 @@
+syntax = "proto3";
+package terminal_agent.protectedexec.v1;
+option go_package = "github.com/QF1987/deviceops-protected-proto/terminal_agent/protected/v1;protectedv1";
+// No field of these DATA types is itself an authentication or execution capability.
+message Head {
+  string store_generation = 1;
+  optional uint64 version = 2;
+  optional uint64 authority_revision = 3;
+  optional uint64 owner_epoch = 4;
+}
+enum Operation { OP_UNSPECIFIED = 0; DISPATCH_ORIGINAL = 1; QUERY_ORIGINAL = 2; CUT_ORIGINAL = 3; CANCEL_ORIGINAL = 4; JOIN_ORIGINAL = 5; }
+enum Stage { STAGE_UNSPECIFIED = 0; INBOX_ARMED = 1; BOUNDARY_ENTERED = 2; SOURCE_OBSERVED = 3; RESULT_RECORDED = 4; CUT_RECORDED = 5; START_DISABLED = 6; ACK_ONLY = 7; }
+message OpenRequest { bytes client_nonce = 1; bytes contract_root = 2; }
+message OpenReply { bytes server_nonce = 1; string session_id = 2; bytes proof = 3; }
+message Envelope {
+  string session_id = 1;
+  uint64 sequence = 2;
+  Operation operation = 3;
+  bytes canonical_wire = 4;
+  bytes host_permit_signature = 5;
+  bytes g = 6;
+  Head head = 7;
+  bytes channel_proof = 8;
+}
+message Member { string name = 1; bool returned = 2; }
+message Snapshot {
+  Stage stage = 1;
+  bytes g = 2;
+  bytes observed_wire = 3;
+  repeated Member members = 4;
+  uint64 boundary_sequence = 5;
+  uint64 cut_sequence = 6;
+  uint64 sink_calls = 7;
+  bytes evidence_signature = 8;
+  string current_effect = 9;
+  bool original_inbox = 10;
+}
+// IPC is accepted only on a private, owned pipe after parent/nonce bootstrap.
+// It is never registered as a gRPC service or accepted from an external socket.
+message WorkerBootstrap {
+  string nonce = 1; int64 parent_pid = 2; string database_path = 3;
+  string executable_path = 4; string executable_sha256 = 5; bytes binding_digest = 6;
+  bool hold_prepare = 7; bool hold_after_boundary = 8; bool hold_helper = 9;
+  string activation_token = 10;
+}
+message WorkerRequest { uint64 id = 1; string nonce = 2; string control = 3; bytes g = 4; bytes original_intent = 5; bytes canonical_wire = 6; bytes binding_digest = 7; }
+message WorkerReply { uint64 id = 1; string error = 2; Snapshot snapshot = 3; int64 pid = 4; }
+service ProtectedBroker {
+  rpc Open(OpenRequest) returns (OpenReply);
+  rpc Exchange(Envelope) returns (Snapshot);
+}

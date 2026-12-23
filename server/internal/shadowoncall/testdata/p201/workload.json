@@ -1,0 +1,24 @@
+{
+  "schema": "deviceops.shadow-replay.v1",
+  "provenance": "synthetic and de-identified aliases only",
+  "timestepSeconds": 30,
+  "ticksPerSite": 20160,
+  "ruleRevision": 1,
+  "sites": [
+    {"scope":"dev-a","split":"development","offset":15},
+    {"scope":"dev-b","split":"development","offset":115},
+    {"scope":"hold-a","split":"holdout","offset":415},
+    {"scope":"hold-b","split":"holdout","offset":915}
+  ],
+  "patterns": [
+    {"target":"fixture-a","kind":"confirmed","starts":[45,250,460,710,950,1210,1850,2710,3440,4930,5170,5980,7860,8870,10300,11900,13430,14510,16690,18190]},
+    {"target":"fixture-a","kind":"missing-heartbeat","starts":[160,620,3400,9700,15300]},
+    {"target":"fixture-a","kind":"stale-telemetry","starts":[200,810,2860,8180,11100]},
+    {"target":"fixture-b","kind":"duplicates-only","starts":[215,2200,4300,6600,16200]},
+    {"target":"fixture-b","kind":"recovery-only","starts":[320,1840,4200,6500,16300]},
+    {"target":"fixture-b","kind":"old-telemetry","starts":[135,2360,4900,12000,15500]},
+    {"target":"fixture-b","kind":"conflict","starts":[900,2500,4800,6400,17000]},
+    {"target":"fixture-b","kind":"wrong-generation","starts":[155,2600,4700,6300,17100]},
+    {"target":"fixture-b","kind":"collector-gap","starts":[400,2800,4500,6100,17200]}
+  ]
+}

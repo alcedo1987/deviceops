@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deviceops:jarvis.catalog.readonly.v1",
+  "catalogId": "deviceops:jarvis.catalog.readonly.v1",
+  "protocolVersion": "1.0",
+  "title": "DeviceOps SignedCatalog",
+  "functions": {},
+  "components": {
+    "SignedCatalog": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "SignedCatalog"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "const": "/catalog"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component",
+        "data"
+      ],
+      "allowedParents": [
+        "Surface"
+      ]
+    }
+  },
+  "$defs": {
+    "anyComponent": {
+      "$ref": "#/components/SignedCatalog"
+    },
+    "anyFunction": false
+  }
+}

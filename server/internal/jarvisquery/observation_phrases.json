@@ -1,0 +1,26 @@
+{
+  "prefixes": {
+    "": "",
+    "device": "<DEVICE> ",
+    "org": "<ORG> 范围内 ",
+    "device:org": "<ORG> 范围内的 <DEVICE> "
+  },
+  "v1": {
+    "platform_unknown": "为什么没有系统平台",
+    "online_zero": "为什么在线为 <NUMBER>",
+    "list_truncated": "为什么列表只显示 <NUMBER> 条",
+    "platform_meaning": "怎样理解系统平台口径",
+    "status_meaning": "怎样理解设备在线状态",
+    "historical_trend": "能否查看历史趋势",
+    "monitoring_operation": "能否诊断或处置故障",
+    "collection_scope": "怎样理解设备统计范围",
+    "scope_exclusion": "哪些设备不计入统计范围"
+  },
+  "v2_additions": {
+    "heartbeat_policy": "怎样理解心跳超时口径",
+    "status_distribution": "怎样理解设备状态分布",
+    "platform_distribution": "怎样理解设备平台分布",
+    "result_freshness": "这份设备结果是什么时候的快照",
+    "list_pagination": "怎样理解设备明细分页"
+  }
+}

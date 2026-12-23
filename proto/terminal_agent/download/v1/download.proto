@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package terminal_agent.download.v1;
+option go_package = "github.com/QF1987/terminal-agent-go/gen/terminal_agent/download/v1;downloadv1";
+
+// Dedicated enrollment-authenticated carrier. No URLs, paths or executable actions.
+// Each command_id identifies exactly one authorized attempt.
+service ReleaseDownload {
+  rpc Next(Poll) returns (Offer);
+  rpc Fetch(Binding) returns (Content);
+  rpc Report(Receipt) returns (Acknowledgement);
+}
+
+message Poll {
+  string device_id = 1;
+  uint32 version = 2;
+}
+message Binding {
+  string device_id = 1;
+  string command_id = 2;
+  string task_id = 3;
+  string batch_id = 4;
+  string file_id = 5;
+}
+message Offer {
+  // Absent when no work is available.
+  Binding binding = 1;
+  uint64 size = 2;
+  bytes sha256 = 3;
+  int64 expires_unix_ms = 4;
+}
+message Content {
+  // At most 65536 bytes, served from the authorized local artifact.
+  bytes data = 1;
+}
+message Receipt {
+  Binding binding = 1;
+  enum Outcome {
+    UNSPECIFIED = 0;
+    DOWNLOADED = 1;
+    INTEGRITY_ERROR = 2;
+    DESTINATION_EXISTS = 3;
+    IO_ERROR = 4;
+    INTERRUPTED = 5;
+  }
+  Outcome outcome = 2;
+  uint64 size = 3;
+  bytes sha256 = 4;
+}
+message Acknowledgement {
+  bool accepted = 1;
+}

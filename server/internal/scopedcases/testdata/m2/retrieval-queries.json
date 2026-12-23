@@ -1,0 +1,19 @@
+[
+ ["Q01","a","any",2,"presence false","D01"],["Q02","a","any",2,"stale sequence","D02"],
+ ["Q03","a","any",2,"upstream downstream","D03"],["Q04","a","windows-arm64",2,"pnp lifecycle","D04"],
+ ["Q05","a","windows-arm64",2,"dns tls recover","D05"],["Q06","b","any",2,"permission peripheral","D06"],
+ ["Q07","a","windows-x64",2,"redist ucrt","R01"],["Q08","a","macos-arm64",2,"apfs samevolume","R02"],
+ ["Q09","a","macos-arm64",2,"minos macho","R03"],["Q10","a","any",2,"monotonic rollback","R04"],
+ ["Q11","a","any",2,"sbom digest drift","R05"],["Q12","b","windows-arm64",2,"p2p publication revoke","R06"],
+ ["Q13","a","any",2,"expansion cursor stable","T01"],["Q14","a","any",2,"late claim cancel","T02"],
+ ["Q15","a","any",2,"legacy capability backlog","T03"],["Q16","a","any",2,"receipt ack duplicate","T04"],
+ ["Q17","a","any",2,"capacity thousand execute","T05"],["Q18","b","any",2,"hundred expansion cancel","T06"],
+ ["Q19","a","any",2,"pgdump ledger restore","H01"],["Q20","a","any",2,"sqlite wal backup","H02"],
+ ["Q21","a","any",2,"installer outcome unknown","H03"],["Q22","a","any",2,"backup replay revision","H04"],
+ ["Q23","a","any",2,"worker takeover epoch","H05"],["Q24","b","windows-arm64",2,"clixml progress","H06"],
+ ["Q25","a","windows-arm64",2,"clixml progress",null],["Q26","b","any",2,"presence false",null],
+ ["Q27","a","macos-arm64",2,"redist ucrt",null],["Q28","a","windows-x64",9,"redist ucrt",null],
+ ["Q29","a","any",2,"nonexistent thermal alarm",null],["Q30","b","any",2,"monotonic rollback",null],
+ ["Q31","a","any",2,"withdrawn private token",null],["Q32","a","any",2,"expired private token",null],
+ ["Q33","a","any",2,"ungranted private token",null],["Q34","a","any",2,"unreviewed private token",null]
+]

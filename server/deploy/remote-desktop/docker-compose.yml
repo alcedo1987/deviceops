@@ -1,0 +1,45 @@
+# ============================================================
+# Guacamole 部署（远程桌面 S2a-2 · ADR-20260614-04 D4）
+# ============================================================
+# guacd（协议转换守护，零修改透传）+ guacamole web（Tomcat，启用 guacamole-auth-json 扩展）。
+# 后端 device-ctl serve 经 guacamole-auth-json 注入按会话动态生成的一次性连接。
+#
+# 启动:
+#   export GUAC_JSON_SECRET=<32-hex 即 16 字节>        # 与后端 GUAC_JSON_SECRET 必须一致
+#   docker compose -f deploy/remote-desktop/docker-compose.yml up -d --build
+#   本目录 Dockerfile 把 Android 三键导航和控制台返回控件打入同一个 deviceops-android-nav.jar。
+#   如直接运行 guacamole/guacamole:1.5.5，需手动把构建好的 JAR 只读挂载到
+#   $GUACAMOLE_HOME/extensions/deviceops-android-nav.jar，否则缺少这两项控件。
+#
+# 后端对应 env(device-ctl serve):
+#   RD_TUNNEL_ADDR=:7443  RD_TUNNEL_TLS_CERT=... RD_TUNNEL_TLS_KEY=...   # S2a-1 隧道
+#   GUAC_BASE_URL=http://<guac 主机>:8080/guacamole                       # 本 compose 的 web
+#   GUAC_JSON_SECRET=<同下 GUACAMOLE_JSON_SECRET_KEY>
+# ============================================================
+
+services:
+  guacd:
+    image: guacamole/guacd:1.5.5
+    restart: unless-stopped
+    # guacd 不直接对外;由 guacamole web 经内网访问。guacd→relay 本地监听(127.0.0.1:<X>)
+    # 由后端按会话注入,guacd 零修改透传。
+    networks: [rdnet]
+
+  guacamole:
+    build: .
+    restart: unless-stopped
+    depends_on: [guacd]
+    ports:
+      - "8080:8080" # /guacamole;生产应置于内网 + 反代 TLS
+    environment:
+      GUACD_HOSTNAME: guacd
+      GUACD_PORT: "4822"
+      # guacamole-auth-json:用共享密钥校验后端注入的 data 串(与后端 GUAC_JSON_SECRET 一致)
+      JSON_ENABLED: "true"
+      JSON_SECRET_KEY: "${GUAC_JSON_SECRET:?需设置 GUAC_JSON_SECRET(32-hex / 16 字节,与后端一致)}"
+      # 不挂数据库认证:仅用 JSON-auth(无状态、一次性连接);如需 UI 管理另配 postgres。
+    networks: [rdnet]
+
+networks:
+  rdnet:
+    driver: bridge

@@ -1,0 +1,4 @@
+
+# Preserve fixed gRPC generator output (including its final blank line).
+gen-desktop/terminal_agent/protected/v1/protected.grpc.pb.cc whitespace=-blank-at-eof
+gen-android/terminal_agent/protected/v1/protected.grpc.pb.cc whitespace=-blank-at-eof

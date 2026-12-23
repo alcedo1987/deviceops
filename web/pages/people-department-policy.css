@@ -1,0 +1,116 @@
+.people-policy-workspace {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-inline-size: 0;
+}
+
+.people-policy-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #dce6f8;
+  border-radius: 9px;
+  background: #f3f7ff;
+  color: #355582;
+  overflow-wrap: anywhere;
+}
+
+.people-policy-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  inline-size: min(100%, 760px);
+  padding: 18px;
+  box-shadow: 0 1px 2px #24123409;
+}
+
+.people-policy-heading, .people-policy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  min-inline-size: 0;
+}
+
+.people-policy-heading { justify-content: space-between; }
+.people-policy-heading h2 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.45; }
+.people-policy-heading .people-policy-phase {
+  padding: 2px 7px;
+  border: 1px solid #e3d2fc;
+  border-radius: 5px;
+  background: #f7f0ff;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.42;
+}
+
+.people-policy-field {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.people-policy-field > label { font-size: 12px; font-weight: 650; }
+.people-policy-block {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  min-inline-size: 0;
+  padding: 12px;
+  border: 1px solid #eee5f3;
+  border-radius: 9px;
+  background: #fdfbfe;
+}
+
+.people-policy-block h3 { margin: 0; font-size: 13px; font-weight: 650; }
+.people-policy-scope { margin-block: 4px; min-inline-size: 0; }
+.people-policy-role-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+.people-policy-role-checks label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 31px;
+  font-size: 13px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.people-policy-role-checks input { flex: none; margin: 0; accent-color: var(--accent); }
+.people-policy-role-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.people-policy-role-chip { padding: 2px 7px; border-radius: 99px; background: #f2eafa; color: #62379b; font-size: 11px; font-weight: 650; }
+.people-policy-role-chip::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-inline-end: 5px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.people-policy-card .people-policy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  gap: 6px;
+  min-block-size: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.people-policy-card .people-policy-button:hover { border-color: #d6c7e6; background: #f6f1fb; }
+.people-policy-card .people-policy-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 1px 2px #44227d25;
+}
+
+.people-policy-card .people-policy-primary:hover { border-color: #563092; background: #563092; }
+.people-policy-actions p, .people-policy-empty { margin: 0; color: var(--muted); font-size: 13px; }
+.people-policy-actions p[data-error] { color: #9f2429; }
+
+@media (max-width: 480px) {
+  .people-policy-card { padding: 14px; }
+  .people-policy-role-checks { grid-template-columns: minmax(0, 1fr); }
+}

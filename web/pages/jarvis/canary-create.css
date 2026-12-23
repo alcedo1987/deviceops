@@ -1,0 +1,68 @@
+.shared-overlay.canary-create-dialog[open] {
+  --canary-create-inset: 17px;
+  display: flex;
+  flex-direction: column;
+  width: min(510px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.canary-create-dialog > .shared-overlay-heading { flex: none; padding: 14px var(--canary-create-inset); }
+.canary-create-dialog > .shared-overlay-content,
+.canary-create-dialog .jv-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.canary-create-dialog .jv-form > fieldset {
+  padding: 16px var(--canary-create-inset);
+  gap: 11px;
+  min-height: 0;
+  overflow: auto;
+  contain: paint;
+  overscroll-behavior: contain;
+}
+
+.canary-create-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
+.canary-create-pair > label, .canary-create-title { color: var(--ink); font-size: 12px; font-weight: 650; }
+.canary-create-pair > label :is(input, .round-select), .canary-create-title input { font-size: 13px; font-weight: 400; }
+.canary-create-device { display: grid; gap: 7px; min-width: 0; font-size: 12px; }
+.canary-create-device h3 { margin: 0; font-size: 13px; }
+.canary-create-device h3 span, .canary-create-device > p { margin: 0; color: var(--muted); font-weight: 400; }
+.canary-create-dialog .shared-device-choices { max-height: min(24dvh, 194px); }
+.canary-create-dialog .shared-device-compact-tree .shared-org-scroll { max-height: min(23dvh, 165px); }
+.canary-create-dialog .jv-form > p[role="alert"] { padding: 7px var(--canary-create-inset); }
+.canary-create-dialog .jv-mutation-footer {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 12px var(--canary-create-inset);
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.canary-create-dialog .jv-mutation-footer button { font-size: 12px; font-weight: 650; cursor: pointer; }
+.canary-create-dialog .jv-mutation-footer button[type="submit"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.canary-create-dialog .jv-mutation-footer button[type="submit"]:hover:not(:disabled) { background: #563092; border-color: #563092; }
+.canary-create-dialog .jv-mutation-footer button:disabled { cursor: default; }
+
+@media (max-width: 560px) {
+  .shared-overlay.canary-create-dialog[open] {
+    --canary-create-inset: 12px;
+    width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .canary-create-dialog > .shared-overlay-heading,
+  .canary-create-dialog .jv-form > fieldset,
+  .canary-create-dialog .jv-mutation-footer { padding-block: 11px; }
+}
+
+@media (max-width: 340px) {
+  .canary-create-pair { grid-template-columns: minmax(0, 1fr); }
+}

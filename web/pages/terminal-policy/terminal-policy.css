@@ -1,0 +1,155 @@
+.terminal-policy-heading, .terminal-policy-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.terminal-policy-heading { align-items: end; }
+
+.terminal-policy-tags, .terminal-policy-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
+.terminal-policy-tags > span {
+  padding: 4px 7px;
+  border: 1px solid #e5d8f5;
+  border-radius: 5px;
+  background: #f6f0fa;
+  color: #60348e;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.terminal-policy-workspace .terminal-policy-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px #24123409;
+}
+.terminal-policy-card-heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.terminal-policy-card-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.terminal-policy-cell {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.45;
+}
+.terminal-policy-mono {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.terminal-policy-cell-primary { font-weight: 680; color: #36254c; }
+.terminal-policy-search {
+  min-width: 0;
+  max-width: 100%;
+  width: 154px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+}
+.terminal-policy-org-overlay .shared-org-row { grid-template-columns: 28px minmax(0, 1fr) auto auto; }
+.terminal-policy-org-overlay .shared-org-node-note { color: var(--muted); font-size: 11px; white-space: nowrap; }
+
+.terminal-policy-primary, .terminal-policy-secondary, .terminal-policy-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.terminal-policy-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.terminal-policy-primary:hover:not(:disabled) { background: #563092; }
+.terminal-policy-secondary:hover:not(:disabled), .terminal-policy-action:hover:not(:disabled) { background: #f6f1fb; }
+.terminal-policy-action {
+  min-height: 29px;
+  padding-inline: 5px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11px;
+  white-space: nowrap;
+}
+:is(.terminal-policy-primary, .terminal-policy-secondary, .terminal-policy-action):disabled { opacity: .55; }
+
+.terminal-policy-card .shared-table thead th {
+  background: #f5f1f9;
+  color: var(--muted);
+  font-weight: 650;
+}
+.terminal-policy-card .shared-table tbody td { padding-block: 10px; }
+.terminal-policy-notice {
+  margin: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f7f2fa;
+  color: #59466b;
+  font-size: 13px;
+}
+.terminal-policy-feedback {
+  position: fixed;
+  z-index: 12;
+  inset: auto 24px 20px auto;
+  max-width: min(420px, calc(100vw - 48px));
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px solid #e0d1ef;
+  border-radius: 9px;
+  background: #f2eafa;
+  color: #4d2a75;
+  box-shadow: 0 5px 18px #281c4326;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+  .terminal-policy-card .shared-table table { table-layout: fixed; }
+  .terminal-policy-audit th:nth-child(1) { width: 15%; }
+  .terminal-policy-audit th:nth-child(2) { width: 82px; }
+  .terminal-policy-audit th:nth-child(3) { width: 20%; }
+  .terminal-policy-audit th:nth-child(4) { width: 30%; }
+}
+
+@media (max-width: 767px) {
+  .terminal-policy-workspace .terminal-policy-card { padding: 12px; }
+  .terminal-policy-card .shared-table tbody td { padding-block: 5px; }
+  .terminal-policy-cell { white-space: normal; overflow-wrap: anywhere; }
+}

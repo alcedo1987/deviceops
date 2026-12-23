@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.24)
+project(release_http_wp2_fixture LANGUAGES CXX)
+
+find_package(SQLite3 REQUIRED)
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+get_filename_component(REPO "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+add_library(release_http_candidate STATIC "${REPO}/src/release_http/candidate.cc")
+target_compile_features(release_http_candidate PUBLIC cxx_std_17)
+target_include_directories(release_http_candidate PUBLIC "${REPO}/src")
+target_link_libraries(release_http_candidate PRIVATE SQLite::SQLite3)
+add_executable(release_http_fixture fixture.cc)
+target_link_libraries(release_http_fixture PRIVATE release_http_candidate OpenSSL::Crypto)

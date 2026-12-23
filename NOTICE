@@ -1,0 +1,17 @@
+alcedo DeviceOps
+Copyright 2026 alcedo1987
+
+Developer Preview source only.
+No binaries or prebuilt images are included in this preview.
+
+This project includes Terminal Agent code.
+Copyright 2026 Terminal Agent Contributors
+
+The Apache License, Version 2.0 in the root LICENSE applies to original
+DeviceOps source code. Third-party components retain their own licenses.
+See THIRD_PARTY_NOTICES.md for the component inventory and attributions.
+
+The embedded web applications include license notices in their JavaScript.
+The Gradle Wrapper JAR is a separate Android build prerequisite.
+The native worker's notices are in
+device-agent/tools/protected-native-worker/third-party-notices/.

@@ -1,0 +1,12 @@
+{
+  "manifestSha256": "42d528e5ad7152957a1834c4a8e941354cfc9f3b07113b5a535a06ef974e6528",
+  "revokedKeyIds": [],
+  "revokedManifestSha256": [],
+  "schema": "deviceops.p5.wp1.offline-floor.v1",
+  "scope": {
+    "environment": "offline",
+    "tenant": "synthetic",
+    "track": "candidate"
+  },
+  "sequence": 1
+}

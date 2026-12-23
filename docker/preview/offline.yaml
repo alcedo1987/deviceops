@@ -1,0 +1,13 @@
+# Paths are relative to the first Compose file (compose.yaml).
+services:
+  compile:
+    network_mode: none
+    environment:
+      GOPROXY: file:///proxy
+    volumes:
+      - type: bind
+        source: ${DEVICEOPS_GO_PROXY_DIR:?Set the absolute path to Go cache/download}
+        target: /proxy
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "catalog_revision": 2,
+  "templates": [
+    {
+      "id": "platform_unknown",
+      "version": 2,
+      "dataset": "devices.current",
+      "actions": ["aggregate", "list"],
+      "intent_key": "unknown_platform",
+      "priority": 30,
+      "matches": ["这些设备没有系统平台类型吗？", "为什么没有系统平台？", "为什么没有平台类型？", "为什么平台全是未上报？", "为什么平台都是未上报？", "为什么都是未上报？", "为什么都未上报？", "为什么全未上报？", "为什么全是未知平台？", "为什么都是未知平台？", "为什么未上报？", "为何未上报？"],
+      "preconditions": ["unknown_positive"],
+      "fact_slots": ["total", "unknown"],
+      "copy": "上一轮共统计 {total} 台，其中 {unknown} 台归入未上报或其他。该分类包含未填写或未归类的平台值。",
+      "next_action_ids": ["unknown_platform_list", "device_list"]
+    },
+    {
+      "id": "online_zero",
+      "version": 2,
+      "dataset": "devices.current",
+      "actions": ["aggregate", "list"],
+      "intent_key": "zero_online",
+      "priority": 20,
+      "matches": ["为什么在线是0？", "为什么在线为0？", "为什么在线数为0？", "为什么在线数是0？", "为什么在线数是零？", "为什么没有在线设备？", "为什么一台都不在线？"],
+      "preconditions": ["online_zero"],
+      "fact_slots": ["heartbeat_seconds"],
+      "copy": "上一轮范围内在线设备为 0 台。统计按设备状态和心跳口径计算，已标记在线且心跳早于 {heartbeat_seconds} 秒阈值的设备按离线计。",
+      "next_action_ids": ["device_list", "device_status_summary"]
+    },
+    {
+      "id": "list_truncated",
+      "version": 2,
+      "dataset": "devices.current",
+      "actions": ["list"],
+      "intent_key": "truncated_list",
+      "priority": 10,
+      "matches": ["为什么只显示20条？", "为什么只显示50条？", "为什么没有显示全部？", "为什么列表被截断？", "列表截断是什么意思？"],
+      "preconditions": ["truncated"],
+      "fact_slots": ["total", "shown"],
+      "copy": "上一轮共匹配 {total} 台，已显示 {shown} 条。",
+      "next_action_ids": ["device_list_more"]
+    }
+  ]
+}

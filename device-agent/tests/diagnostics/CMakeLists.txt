@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(device_diagnostics_host_test LANGUAGES CXX)
+add_subdirectory(../../src/diagnostics diagnostics)
+find_package(nlohmann_json CONFIG REQUIRED)
+find_package(OpenSSL REQUIRED)
+add_executable(diagnostics_host_fixture host_fixture.cc)
+target_link_libraries(diagnostics_host_fixture PRIVATE device_diagnostics nlohmann_json::nlohmann_json OpenSSL::SSL)

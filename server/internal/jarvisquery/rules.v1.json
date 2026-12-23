@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "rules": [
+    { "fact_id": "snapshot", "dataset": "devices.current", "version": 1, "actions": ["aggregate", "list"], "applies": "always", "refs": ["total"], "units": ["台"], "description": "只说明给定快照和其中设备总数，无需重跑查询。", "forbidden": "不得把该数当成当前实时数据。", "next_action_ids": ["device_list"] },
+    { "fact_id": "platform_classification", "dataset": "devices.current", "version": 1, "actions": ["aggregate", "list"], "applies": "platform", "refs": [], "units": ["台", "%"], "description": "Windows、Android、Linux、macOS 按当前平台字段归类，未填写或无法归类的值统一归入未上报或其他。", "forbidden": "不能区分具体设备，也不能据此断定设备没有操作系统。", "next_action_ids": ["unknown_platform_list"] },
+    { "fact_id": "online_status", "dataset": "devices.current", "version": 1, "actions": ["aggregate", "list"], "applies": "status", "refs": ["heartbeat_seconds"], "units": ["秒", "台"], "description": "快照按设备状态归类，已标记在线且心跳早于阈值的设备按离线计。", "forbidden": "不能判断离线原因、故障根因或提出修复方案。", "next_action_ids": ["device_status_summary"] },
+    { "fact_id": "list_limits", "dataset": "devices.current", "version": 1, "actions": ["list"], "applies": "list", "refs": ["shown", "limit", "default_limit", "max_limit"], "units": ["条"], "description": "匹配数与显示数分别来自快照。只有已验证的裁剪原因才能对实际截断作归因。", "forbidden": "不能把显示条数当作全部设备数。", "next_action_ids": ["device_list_more"] },
+    { "fact_id": "group_percentage", "dataset": "devices.current", "version": 1, "actions": ["aggregate", "list"], "applies": "groups", "refs": [], "units": ["%"], "description": "同轮分组计数除以快照总数，百分比保留一位小数，总数为零时无定义。", "forbidden": "不能据截断列表估计整体分布或推断历史趋势。", "next_action_ids": [] }
+  ],
+  "constants": { "heartbeat_seconds": 90, "default_limit": 20, "max_limit": 50 }
+}

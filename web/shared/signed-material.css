@@ -1,0 +1,52 @@
+.signed-views, .signed-form, .signed-source { display: grid; gap: 8px; min-width: 0; max-width: 100%; }
+.signed-check { margin: 0; color: #165730; font-size: .9rem; }
+.signed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.signed-actions [aria-selected="true"], .signed-actions [aria-pressed="true"] { color: #583094; background: #f0e7fb; }
+.signed-content {
+  min-width: 0;
+  max-width: 100%;
+  max-height: min(40dvh, 24rem);
+  min-height: 3rem;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #e7dfef;
+  border-radius: 6px;
+  color: #2c2338;
+  background: #f8f5fb;
+  overflow: auto;
+  overscroll-behavior: contain;
+  white-space: pre;
+}
+.signed-content code {
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: inherit;
+}
+.signed-digest { min-width: 0; max-width: 100%; overflow: auto; overscroll-behavior: contain; }
+.signed-digest .shared-atomic { max-width: none; white-space: nowrap; }
+.signed-digest .shared-atomic-value { overflow: visible; font-size: .78rem; }
+.signed-source { min-inline-size: 0; margin: 0; padding: 10px; border: 1px solid #e7dfef; border-radius: 7px; }
+.signed-source input, .signed-source textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid #d6cce4;
+  border-radius: 5px;
+  color: #2c2338;
+  background: #fff;
+  font: inherit;
+}
+.signed-preview-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+}
+.signed-preview-fields div { min-width: 0; }
+.signed-preview-fields dd { margin: 2px 0; }
+.signed-preview-fields dt { color: #4f425a; font-size: .85rem; overflow-wrap: anywhere; }
+.signed-raw-preview, .signed-raw-preview > summary { min-width: 0; }
+.signed-raw-preview > summary { cursor: pointer; }

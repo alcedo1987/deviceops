@@ -1,0 +1,76 @@
+#pragma once
+
+#include "remotedesktop/rfb/rfb_server.h"
+
+#include <atomic>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+#if defined(__APPLE__) || defined(DEVICE_AGENT_LINUX_X11_REMOTE_ASSISTANCE) || \
+    defined(DEVICE_AGENT_LINUX_WAYLAND_REMOTE_ASSISTANCE) || defined(DEVICE_AGENT_ANDROID_REMOTE_ASSISTANCE)
+#define DEVICE_AGENT_ATTENDED_REMOTE_ASSISTANCE
+#endif
+
+namespace device_agent::remotedesktop::tunnel {
+
+struct TunnelClientConfig {
+    std::string relay_host;
+    std::string relay_port;
+    std::string device_id;
+    std::string token;
+    std::string server_name;
+    bool insecure_tls = false;
+    int screen_w = 0;
+    int screen_h = 0;
+    int heartbeat_seconds = 30;
+    std::string ca_file;
+};
+
+class TunnelClient {
+public:
+    using BadgeCallback = std::function<void(bool on)>;
+
+    TunnelClient(TunnelClientConfig config, rfb::RfbServer& rfb_server, BadgeCallback badge_callback = {},
+                 std::function<bool()> approve_viewer = {});
+    ~TunnelClient();
+
+    bool run(std::atomic<bool>& stop, std::string& err);
+
+#ifdef DEVICE_AGENT_ATTENDED_REMOTE_ASSISTANCE
+    // Install before run(). The prepared display may serve only one viewer stream.
+    void enableAssistance(BadgeCallback connection_changed, std::function<bool()> viewer_allowed,
+                          BadgeCallback viewer_changed);
+    void interruptAssistance();
+#endif
+
+private:
+    struct OpenWorker {
+        std::thread thread;
+        std::shared_ptr<std::atomic<bool>> done;
+    };
+
+    bool runOnce(std::atomic<bool>& stop, std::string& err);
+    void startOpen(const std::string& stream_id);
+    void handleOpen(const std::string& stream_id);
+    void reapOpenWorkers(bool join_all);
+
+    TunnelClientConfig config_;
+    rfb::RfbServer& rfb_server_;
+    BadgeCallback badge_callback_;
+    std::function<bool()> approve_viewer_;
+    std::mutex approval_mu_;
+    std::mutex open_workers_mu_;
+    std::vector<OpenWorker> open_workers_;
+#ifdef DEVICE_AGENT_ATTENDED_REMOTE_ASSISTANCE
+    struct Assistance;
+    std::unique_ptr<Assistance> assistance_;
+#endif
+};
+
+bool splitHostPort(const std::string& endpoint, std::string& host, std::string& port, std::string& err);
+
+}  // namespace device_agent::remotedesktop::tunnel

@@ -1,0 +1,70 @@
+# Dependencies
+node_modules/
+
+# Claude Code 本地配置(per-repo agent collaboration tooling)
+.claude/
+# 协作文档保留在 DeviceOps 伞仓维护;此处 untracked 不入仓
+AGENTS.md
+CLAUDE.md
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Go binaries
+device-ctl
+terminal-agent-serve
+/rd-helper
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Test scratch files
+test-weather.mts
+
+# Logs
+*.log
+npm-debug.log*
+
+# Coverage
+coverage/
+bin/
+
+# Private docs
+terminal-system-context.md
+docs/*
+!docs/qrcodes/
+!docs/skills-guide.md
+!docs/remote-desktop-tunnel.md
+!docs/lab-recovery-dashboard.md
+device-ctl
+.gitnexus/
+.understand-anything/
+
+# rd-helper 构建产物(勿提交)
+rd-helper.exe
+cmd/rd-helper/rd-helper.exe
+
+# Local source graph and restricted integration build output
+.codegraph/
+.rs4-build/
+
+# Versioned contract for the restricted protected candidate
+!docs/ad4-rs4-integration-adr.md
+!docs/ad4-rs4-local-candidate.md
+
+# Reviewed assets embedded into the server
+!internal/webui/dist/

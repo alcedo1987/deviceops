@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>现场装机 · DeviceOps</title>
+  <link rel="stylesheet" href="/setup/assets/setup.css">
+  <script defer src="/setup/assets/setup.js"></script>
+</head>
+<body>
+  <main class="setup-page">
+    <header class="setup-header"><span>DeviceOps</span><h1>现场装机</h1><p>凭装机安全码下载当前终端的安装材料，并查看状态。</p></header>
+    <section class="setup-card" aria-labelledby="setup-code-title" id="setup-redeem">
+      <h2 id="setup-code-title">输入装机安全码</h2>
+      <form id="setup-form" method="post" action="/setup" autocomplete="off">
+        <label>装机安全码<input id="setup-code" name="code" type="text" required minlength="6" maxlength="7" autocapitalize="characters" spellcheck="false" placeholder="XXX-XXX"></label>
+        <label>终端平台<select name="platform" id="setup-platform">
+          <option value="windows">Windows</option><option value="macos">macOS</option>
+          <option value="linux">Linux</option><option value="android">Android</option>
+        </select></label>
+        <button class="setup-primary" type="submit">验证安全码</button>
+      </form>
+      <p id="setup-error" class="setup-error" role="alert" hidden></p>
+    </section>
+    <section class="setup-card" aria-labelledby="setup-session-title" id="setup-session" hidden>
+      <h2 id="setup-session-title">下载装机材料</h2>
+      <dl><div><dt>装机套件</dt><dd id="setup-kit"></dd></div>
+        <div><dt>SHA-256</dt><dd><code id="setup-sha"></code></dd></div></dl>
+      <p id="setup-instructions"></p>
+      <button class="setup-primary" id="setup-download" type="button">下载</button>
+      <div id="setup-android-pair" hidden>
+        <h3>Android 配对回执</h3>
+        <p>打开已安装的应用，在正式装机入口输入 HTTPS 地址 <code id="setup-origin"></code> 和同一安全码，再粘贴以下配对回执。请勿转发回执。</p>
+        <textarea id="setup-pairing" rows="3" readonly aria-label="Android 配对回执" spellcheck="false"></textarea>
+        <button id="setup-copy" type="button">复制配对回执</button>
+      </div>
+      <p id="setup-message" role="status"></p>
+      <h3>装机进度</h3>
+      <ol id="setup-steps">
+        <li data-stage="pull">拉取套件</li><li data-stage="verify">校验 SHA-256</li>
+        <li data-stage="install">安装并启动服务</li><li data-stage="pending">等待审批与首跳</li>
+        <li data-stage="complete">首条认证心跳已回连</li>
+      </ol>
+      <p id="setup-state" role="status">等待服务端状态。</p>
+      <button id="setup-reset" type="button">清除本页会话</button>
+    </section>
+  </main>
+  <noscript>请启用 JavaScript 以进行现场装机。</noscript>
+</body>
+</html>

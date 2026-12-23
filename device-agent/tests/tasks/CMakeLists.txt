@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(task_host_fixture LANGUAGES CXX)
+add_subdirectory(../../src/tasks task_module)
+find_package(OpenSSL REQUIRED)
+add_executable(tasks_host_fixture host_fixture.cc)
+target_link_libraries(tasks_host_fixture PRIVATE device_task_journal OpenSSL::SSL)

@@ -1,0 +1,19 @@
+{
+  "schema": "deviceops.p104.workload.v1",
+  "faultTargets": [160, 40],
+  "faults": ["W01", "W02", "W03", "W04", "W05"],
+  "faultRepeats": 5,
+  "expandCuts": ["after-child", "after-outbox", "after-cursor", "after-commit", "after-commit"],
+  "fullTargets": [8000, 2000],
+  "expansionTargets": [80000, 20000],
+  "capacityRepeats": 3,
+  "page": 256,
+  "edgeBatch": 16,
+  "queue": 1024,
+  "leaseMs": 3000,
+  "globalHeld": 64,
+  "tenantHeld": 32,
+  "safeResumeLimitMs": 10000,
+  "fullLimitMs": 60000,
+  "controlP99LimitMs": 2000
+}

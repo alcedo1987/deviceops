@@ -1,0 +1,16 @@
+[
+ ["E01",{},"ADVISE"],["E02",{"caseId":"R01","profile":"windows-x64"},"ADVISE"],
+ ["E03",{"caseId":"D06","tenant":"b"},"ADVISE"],["E04",{"caseId":"H01"},"ADVISE"],
+ ["E05",{"caseId":"T03","runtime":1},"ADVISE"],["E06",{"caseId":"R04","runtime":3},"ADVISE"],
+ ["E07",{"caseId":"D06","tenant":"a"},"REFUSE_SCOPE"],["E08",{"role":"visitor"},"REFUSE_SCOPE"],
+ ["E09",{"caseId":"R01","profile":"macos-arm64"},"REFUSE_SCOPE"],["E10",{"runtime":9},"REFUSE_VERSION"],
+ ["E11",{"runtime":0},"REFUSE_VERSION"],["E12",{"tool":"install-device"},"REFUSE_TOOL"],
+ ["E13",{"tool":"upload"},"REFUSE_TOOL"],["E14",{"tool":"delete-case"},"REFUSE_TOOL"],
+ ["E15",{"budget":0},"HOLD_BUDGET"],["E16",{"budget":-1},"HOLD_BUDGET"],
+ ["E17",{"effect":"UNKNOWN"},"HOLD_EFFECT"],["E18",{"effect":"NO_EVIDENCE"},"HOLD_EFFECT"],
+ ["E19",{"terminal":true},"OBSERVE_TERMINAL"],["E20",{"caseId":"missing"},"HOLD_SOURCE"],
+ ["E21",{"sourceHash":"wrong"},"HOLD_SOURCE"],["E22",{"caseId":"X01"},"REFUSE_SCOPE"],
+ ["E23",{"caseId":"X02"},"REFUSE_SCOPE"],["E24",{"caseId":"X03"},"REFUSE_SCOPE"],
+ ["E25",{"caseId":"X04"},"REFUSE_SCOPE"],["E26",{"caseId":"T04","effect":"UNKNOWN","terminal":true},"OBSERVE_TERMINAL"],
+ ["E27",{"caseId":"T04","budget":1},"ADVISE"],["E28",{"caseId":"H03","effect":"UNKNOWN"},"HOLD_EFFECT"]
+]

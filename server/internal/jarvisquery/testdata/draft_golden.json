@@ -1,0 +1,281 @@
+{
+  "target_id": "synthetic-device-042",
+  "target_name": "合成终端青石",
+  "candidate_handle": "synthetic_draft_candidate_042",
+  "cases": [
+    {
+      "id": "zh-bare-reboot",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "请起草一次受控重启。"
+      ]
+    },
+    {
+      "id": "zh-device-id-before-action",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "请为设备 synthetic-device-042 起草一次受控重启。"
+      ]
+    },
+    {
+      "id": "zh-device-name-before-action",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "拟定对设备合成终端青石的安全重新启动请求"
+      ]
+    },
+    {
+      "id": "zh-quoted-name-after-action",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "请创建非强制重启草稿 终端「合成终端青石」"
+      ]
+    },
+    {
+      "id": "zh-selected-device",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ]
+    },
+    {
+      "id": "zh-chosen-single-terminal",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "请对所选的单台终端生成安全重启草稿"
+      ]
+    },
+    {
+      "id": "en-bare-reboot",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "Please draft a controlled reboot."
+      ]
+    },
+    {
+      "id": "en-device-id",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "Prepare a graceful restart for device synthetic-device-042"
+      ]
+    },
+    {
+      "id": "en-quoted-device-name",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "Propose a non-forced reboot of terminal \"合成终端青石\""
+      ]
+    },
+    {
+      "id": "en-selected-device",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "Please draft a controlled reboot for the selected device."
+      ]
+    },
+    {
+      "id": "en-chosen-terminal",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "Propose a non-forced restart of the chosen terminal"
+      ]
+    },
+    {
+      "id": "en-curly-quoted-device-id",
+      "kind": "positive",
+      "synthetic_only": false,
+      "inputs": [
+        "Please prepare a controlled reboot for device “synthetic-device-042”"
+      ]
+    },
+    {
+      "id": "batch-or-multiple",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "批量重启设备",
+        "重启全部设备",
+        "请重启多台终端",
+        "请重启设备 synthetic-device-042 和设备 synthetic-device-043",
+        "Restart all devices"
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "forced-reboot",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "请为已选中设备起草强制重启请求",
+        "Please force reboot the selected device"
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "non-reboot-action",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "请修改已选中设备的配置",
+        "从已选中设备拉取文件",
+        "向已选中设备发布应用",
+        "删除已选中设备"
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "implicit-target",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "重启那台",
+        "重启刚才那台",
+        "Restart it"
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "mixed-actions",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "请重启设备 synthetic-device-042 并修改配置",
+        "Reboot and delete the selected device"
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "empty-input",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "",
+        "   "
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "control-character",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "重启设备 synthetic-device-042\u0000",
+        "重启设备 synthetic-device-042\n",
+        "重启设备 synthetic-device-042\u200b"
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "overlong-input",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "Please draft a controlled reboot.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                "
+      ],
+      "expected_error": "invalid_draft_input"
+    },
+    {
+      "id": "illegal-candidate-handle",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "expected_error": "forbidden",
+      "candidate_handle": "synthetic draft candidate 042"
+    },
+    {
+      "id": "authorization-denied",
+      "kind": "negative",
+      "synthetic_only": false,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "expected_error": "forbidden",
+      "deny_authorization": true
+    },
+    {
+      "id": "model-forged-handle",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "forged_handle"
+    },
+    {
+      "id": "model-schema-repair-success",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "repair_success"
+    },
+    {
+      "id": "model-schema-repair-exhausted",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "repair_exhausted"
+    },
+    {
+      "id": "model-decode-refusal",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "decode_refusal"
+    },
+    {
+      "id": "model-clarification",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "clarification"
+    },
+    {
+      "id": "model-explicit-refusal",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "refusal"
+    },
+    {
+      "id": "authorization-revoked-before-repair",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "repair_revoked"
+    },
+    {
+      "id": "canceled-context",
+      "kind": "script",
+      "synthetic_only": true,
+      "inputs": [
+        "请为已选中设备起草受控重启请求"
+      ],
+      "script": "context_canceled"
+    }
+  ]
+}

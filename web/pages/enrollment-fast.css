@@ -1,0 +1,134 @@
+.enrollment-fast { display: grid; gap: 14px; min-width: 0; color: var(--ink); }
+.fast-enrollment-card { display: grid; gap: 10px; min-width: 0; padding: 16px; }
+.fast-enrollment-card h2, .fast-enrollment-card h3 { margin: 0; }
+.fast-enrollment-card-header, .fast-enrollment-access, .fast-enrollment-batch,
+.fast-enrollment-statuses, .fast-enrollment-filters, .fast-enrollment-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0;
+}
+.fast-enrollment-card-header, .fast-enrollment-access, .fast-enrollment-batch { justify-content: space-between; }
+.fast-enrollment-phase {
+  display: inline-flex; padding: 4px 8px; border: 1px solid #e0cff0;
+  border-radius: 6px; background: #f6effa; color: #60358e; white-space: nowrap; font-size: 11px; font-weight: 650;
+}
+.fast-enrollment-access {
+  padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; background: #faf7fd;
+}
+.fast-enrollment-access small, .fast-enrollment-access strong { display: block; }
+.fast-enrollment-access small, .fast-enrollment-demo { color: var(--muted); font-size: 11px; }
+.fast-enrollment-demo { margin: 0; }
+.fast-enrollment-access strong { color: var(--accent); font: 700 13px var(--mono, ui-monospace, monospace); overflow-wrap: anywhere; }
+.fast-enrollment-access a { font-size: 12px; text-decoration: none; }
+.fast-enrollment-access a:hover { text-decoration: underline; }
+.fast-enrollment-copy .shared-atomic-value { display: none; }
+.fast-enrollment-copy .shared-icon-button { width: auto; height: 26px; padding-inline: 3px; color: var(--accent); font-weight: 650; }
+.fast-enrollment-copy .shared-icon-button svg { display: none; }
+.fast-enrollment-copy .shared-icon-button::after { content: "复制"; }
+.fast-enrollment-access .fast-enrollment-copy .shared-icon-button::after { content: "复制链接"; }
+
+#console-content :is(.fast-enrollment-actions, .fast-enrollment-filters, .fast-enrollment-statuses, .fast-enrollment-switch) > :is(button:not(.round-select-trigger), .fast-enrollment-preview) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; min-width: 0;
+  padding: 4px 9px; border: 1px solid var(--line); border-radius: 8px;
+  background: #fff; color: var(--ink); font-weight: 650; cursor: pointer;
+}
+#console-content .fast-enrollment-preview { text-decoration: none; }
+#console-content .fast-enrollment-preview:hover { border-color: #d6c7e6; background: #f6f1fb; }
+#console-content :is(.fast-enrollment-actions, .fast-enrollment-filters, .fast-enrollment-statuses, .fast-enrollment-switch) > button:disabled { cursor: default; opacity: .62; }
+#console-content :is(.fast-enrollment-statuses, .fast-enrollment-switch) > button[aria-pressed="true"] {
+  border-color: #ddcaee; background: #f4ebfb; color: var(--accent);
+}
+#console-content .fast-enrollment-actions > button.fast-enrollment-primary {
+  background: #663e9e; color: #fff; border-color: #663e9e;
+}
+.fast-enrollment-filters .fast-enrollment-org { max-width: min(270px, 100%); }
+.fast-enrollment-filters .fast-enrollment-org span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fast-enrollment-filters .fast-enrollment-org svg { flex: none; }
+.fast-enrollment-filters .round-select { flex: 0 1 130px; width: auto; max-width: 100%; }
+.fast-enrollment-filters input[type="search"] {
+  flex: 0 1 260px; width: auto; min-width: min(148px, 100%); min-height: 34px;
+  padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; background: #fff;
+}
+.fast-enrollment-filters input:disabled { opacity: .62; }
+.fast-enrollment-switch { display: inline-flex; gap: 8px; padding: 3px; background: #f7f3fa; border: 1px solid var(--line); border-radius: 9px; }
+#console-content .fast-enrollment-switch > button { border-color: transparent; background: transparent; }
+.fast-enrollment-batch label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }
+.fast-enrollment-codes, .fast-enrollment-sessions { min-width: 0; }
+.fast-enrollment-card .shared-table table { font-size: 12px; table-layout: fixed; }
+.fast-enrollment-card .shared-table th { padding: 9px 6px; border: 0; color: var(--muted); background: #f6f2f9; font-weight: 650; }
+.fast-enrollment-card .shared-table th:first-child { border-radius: 8px 0 0 8px; }
+.fast-enrollment-card .shared-table th:last-child { border-radius: 0 8px 8px 0; }
+.fast-enrollment-card .shared-table td { padding: 8px 6px; vertical-align: middle; border-color: #efe9f3; overflow-wrap: anywhere; }
+.fast-enrollment-codes th:nth-child(1) { width: 8%; }
+.fast-enrollment-codes th:nth-child(3) { width: 17%; }
+.fast-enrollment-codes th:nth-child(4), .fast-enrollment-codes th:nth-child(5) { width: 10%; }
+.fast-enrollment-codes th:nth-child(6), .fast-enrollment-codes th:nth-child(7) { width: 8%; }
+.fast-enrollment-codes th:nth-child(8) { width: 17%; }
+.fast-enrollment-sessions th:nth-child(1) { width: 5%; }
+.fast-enrollment-sessions th:nth-child(2) { width: 18%; }
+.fast-enrollment-sessions th:nth-child(4) { width: 11%; }
+.fast-enrollment-sessions th:nth-child(5) { width: 18%; }
+.fast-enrollment-sessions th:nth-child(6) { width: 10%; }
+.fast-enrollment-sessions th:nth-child(7) { width: 19%; }
+.fast-enrollment-card .shared-table td :is(code, time) { white-space: nowrap; }
+.fast-enrollment-card .shared-table td .shared-atomic-value { color: var(--accent); }
+.fast-enrollment-card .shared-status { font-size: 11px; }
+.fast-enrollment-card .shared-table-empty-row p { padding-block: 11px; color: var(--muted); text-align: center; }
+.fast-enrollment-cell { display: grid; gap: 3px; min-width: 0; }
+.fast-enrollment-cell small, .fast-enrollment-cell code, .fast-enrollment-progress-caption code { color: var(--muted); font-size: 11px; }
+.fast-enrollment-timer { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums; }
+.fast-enrollment-progress { display: grid; gap: 4px; min-width: 0; }
+.fast-enrollment-segments { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; width: min(100%, 105px); }
+.fast-enrollment-segments i { height: 5px; background: #eee7f4; border-radius: 2px; }
+.fast-enrollment-segments [data-tone="success"] { background: #65b48e; }
+.fast-enrollment-segments [data-tone="info"] { background: #5d96df; }
+.fast-enrollment-segments [data-tone="warning"] { background: #e6a246; }
+.fast-enrollment-segments [data-tone="danger"] { background: #db6880; }
+.fast-enrollment-progress-caption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fast-enrollment-failure { color: #a42443; font-size: 10px; }
+.fast-enrollment-card .shared-pagination { border-top: 1px solid #eee8f4; }
+.fast-enrollment-group { display: grid; gap: 8px; min-width: 0; padding: 9px; border: 1px solid var(--line); border-radius: 9px; }
+.fast-enrollment-group + .fast-enrollment-group { margin-top: 10px; }
+.fast-enrollment-group h3 { display: flex; align-items: center; gap: 6px; color: var(--accent); font-size: 13px; }
+.fast-enrollment-group h3 svg { flex: none; }
+#console-content .fast-enrollment-actions > .fast-enrollment-link,
+#console-content .fast-enrollment-filters > button.fast-enrollment-link { padding-inline: 3px; border: 0; color: var(--accent); background: transparent; }
+#console-content .fast-enrollment-actions > a.fast-enrollment-link { display: inline-flex; align-items: center; min-height: 32px; font-weight: 650; text-decoration: none; }
+#console-content .fast-enrollment-actions > a.fast-enrollment-link:hover { text-decoration: underline; }
+#console-content .fast-enrollment-actions > button.fast-enrollment-danger,
+.en-fast-footer > .fast-enrollment-danger { color: #ab2345; border-color: #f2d5df; background: #fff3f6; }
+
+.fast-enrollment-drawer.shared-overlay {
+  --en-fast-inset: 18px;
+  inset: 0 0 0 auto; margin: 0; width: min(100%, 670px); height: 100dvh; max-height: 100dvh;
+  border-color: var(--line); border-radius: 15px 0 0 15px;
+}
+.fast-enrollment-drawer .shared-overlay-heading { padding: 17px 18px; color: var(--ink); }
+.fast-enrollment-drawer .shared-overlay-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+.fast-enrollment-drawer .shared-overlay-content { padding: 0; }
+.fast-enrollment-overlay-body { display: grid; gap: 12px; min-width: 0; padding: 16px 18px; color: var(--ink); }
+.fast-enrollment-overlay-body :is(h3, p) { margin: 0; }
+.fast-enrollment-facts { display: grid; gap: 7px; margin: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #faf7fd; }
+.fast-enrollment-facts > div { display: grid; grid-template-columns: minmax(76px, auto) minmax(0, 1fr); gap: 7px; font-size: 12px; }
+.fast-enrollment-facts dt, .fast-enrollment-log-line time, .fast-enrollment-log-stages small, .fast-enrollment-approval-list small { color: var(--muted); }
+.fast-enrollment-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.fast-enrollment-log-stages, .fast-enrollment-approval-list { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.fast-enrollment-log-stages > li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 7px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.fast-enrollment-stage-dot { display: grid; place-items: center; width: 22px; height: 22px; background: #f2edf7; border-radius: 50%; font-size: 11px; font-weight: 700; }
+.fast-enrollment-stage-dot[data-tone="success"] { background: #e2f5eb; color: #16734a; }
+.fast-enrollment-stage-dot[data-tone="info"] { background: #eaf2ff; color: #2867b0; }
+.fast-enrollment-stage-dot[data-tone="warning"] { background: #fff1d9; color: #9c6318; }
+.fast-enrollment-stage-dot[data-tone="danger"] { background: #ffebef; color: #a32543; }
+.fast-enrollment-log-stages li > div, .fast-enrollment-approval-list li { display: grid; gap: 5px; min-width: 0; }
+.fast-enrollment-log-line { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: start; gap: 6px; font-size: 11px; overflow-wrap: anywhere; }
+.fast-enrollment-approval-list li { padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+
+@media (max-width: 980px) {
+  .fast-enrollment-card .shared-table table { table-layout: auto; }
+}
+@media (max-width: 767px) {
+  .fast-enrollment-card { padding: 12px; }
+  .fast-enrollment-card .shared-table td { padding-block: 6px; }
+  .fast-enrollment-card .shared-table td::before { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fast-enrollment-log-line { grid-template-columns: minmax(62px, auto) minmax(0, 1fr); }
+  .fast-enrollment-log-line > span:last-child { grid-column: 1/-1; }
+  .fast-enrollment-drawer.shared-overlay { border-radius: 0; }
+}

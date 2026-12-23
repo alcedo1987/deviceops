@@ -1,0 +1,9 @@
+{
+  "android_protoc": "a54e72a5c3b06f8eecd235a0ea22ca8494cec738a655cabbd0b9a9864f82f4f1",
+  "cpp_grpc_plugin": "345c672678da56f2eee4e330d1addd351f6e5d57c6cd8b5d122b41a51819ac27",
+  "desktop_protoc": "5ffdd8c0d2ec4494aa5a3b55164e71b6f39866b37d9b699d26bea77e110ac325",
+  "go_grpc_plugin": "e5e24733ff07825a2927c41ae6fd98752f0e80c9f3ddd55775350d483f72c135",
+  "go_plugin": "b0a1bf38a219a1d9dc0ac6d3ba9a4d4b408487402ccc34fecc715b3b3ed970c1",
+  "legacy_cpp_grpc_plugin": "32f155fcb6bb0bdb4820a65d9a0cc82f66e22d31242217208c80af8ff00e0ee0",
+  "legacy_protoc": "d7c5a434809255eecfc8f21d68dffb561cf1fdb2c932e25277457869e8de8306"
+}

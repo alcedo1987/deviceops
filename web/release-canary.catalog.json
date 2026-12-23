@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deviceops:jarvis.canary.readonly.v1",
+  "catalogId": "deviceops:jarvis.canary.readonly.v1",
+  "protocolVersion": "1.0",
+  "title": "DeviceOps CanaryReview",
+  "functions": {},
+  "components": {
+    "CanaryReview": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CanaryReview"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "const": "/review"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component",
+        "data"
+      ],
+      "allowedParents": [
+        "Surface"
+      ]
+    }
+  },
+  "$defs": {
+    "anyComponent": {
+      "$ref": "#/components/CanaryReview"
+    },
+    "anyFunction": false
+  }
+}

@@ -1,0 +1,123 @@
+.shared-overlay.shadow-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(510px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.shared-overlay.shadow-dialog--wide[open] { width: min(690px, calc(100% - 32px)); }
+.shadow-dialog > .shared-overlay-heading { flex: none; padding: 14px 17px; }
+.shadow-dialog > .shared-overlay-heading h2 { font-size: 16px; }
+.shadow-dialog > .shared-overlay-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+
+.shadow-dialog > .shared-overlay-content,
+.shadow-dialog-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+.shadow-dialog-body { min-width: 0; min-height: 0; padding: 16px 17px; overflow: auto; overscroll-behavior: contain; }
+.shadow-dialog-body > * + .shared-notice { margin-block-start: 8px; }
+
+.shadow-dialog-fields {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.shadow-dialog-fields > label:not(.shadow-dialog-check),
+.shadow-dialog-field { display: grid; min-width: 0; gap: 5px; }
+.shadow-dialog-fields > label > span,
+.shadow-dialog-field > label,
+.shadow-rule-scope-label,
+.shadow-dialog-fields h3 { color: var(--ink); font-size: 13px; font-weight: 650; }
+.shadow-dialog-fields h3 { margin: 0 0 5px; }
+.shadow-dialog-fields > label :is(input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  min-width: 0;
+  min-height: 35px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.shadow-dialog-fields > label textarea { resize: vertical; }
+.shadow-dialog-fields p { margin: 0; }
+.shadow-dialog-check { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; }
+.shadow-dialog-check input { flex: none; accent-color: var(--accent); }
+.shadow-dialog-hint { color: var(--muted); font-size: 12px; }
+
+.shadow-rule-scope { display: grid; min-width: 0; gap: 6px; }
+.shadow-rule-tree-toggle { display: flex; justify-content: flex-start; align-items: center; gap: 6px; width: 100%; min-width: 0; }
+.shadow-rule-tree-toggle > svg { flex: none; }
+.shadow-rule-tree-toggle > span { flex: 1; min-width: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shadow-rule-tree-toggle[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
+.shadow-rule-expression {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8f4fb;
+  color: var(--muted);
+  font-size: 12px;
+}
+.shadow-rule-expression p { min-width: 0; }
+.shadow-rule-expression .shared-atomic { margin-inline-start: 4px; }
+.shadow-rule-scope ul { margin: 6px 0; padding-inline-start: 17px; }
+
+.shadow-dialog-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 12px 17px;
+  border-top: 1px solid var(--line);
+}
+
+.shadow-dialog-button {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shadow-dialog-button:hover:not(:disabled) { background: #f6f1fb; border-color: #d6c7e6; }
+.shadow-dialog-button.shadow-dialog-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.shadow-dialog-button.shadow-dialog-primary:hover:not(:disabled) { background: #563092; border-color: #563092; }
+.shadow-dialog-button.shadow-dialog-danger { color: #a52b43; border-color: #efc8d1; background: #fff1f4; }
+.shadow-dialog-button.shadow-dialog-danger:hover:not(:disabled) { background: #fee3ea; }
+.shadow-dialog-button:disabled { opacity: .55; cursor: default; }
+.shadow-dialog-confirm-name { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+
+.shadow-proposal-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.shadow-proposal-facts > div { min-width: 0; padding-block-end: 7px; border-bottom: 1px solid var(--line); }
+.shadow-proposal-facts dt { color: var(--muted); font-size: 12px; }
+.shadow-proposal-facts dd { margin: 3px 0 0; }
+
+@media (max-width: 767px) {
+  .shared-overlay.shadow-dialog[open] { width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+  .shadow-dialog > .shared-overlay-heading,
+  .shadow-dialog-body,
+  .shadow-dialog-footer { padding: 11px; }
+}

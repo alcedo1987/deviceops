@@ -1,0 +1,171 @@
+.rp-detail-page {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.rp-detail-heading {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink);
+}
+.rp-detail-breadcrumb,
+.rp-detail-title-row,
+.rp-detail-batch-heading,
+.rp-detail-batch-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.rp-detail-breadcrumb {
+  color: var(--muted);
+  font-size: 12px;
+}
+.rp-detail-breadcrumb a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+.rp-detail-breadcrumb a:hover { text-decoration: underline; }
+.rp-detail-breadcrumb .shared-atomic-value {
+  color: var(--muted);
+  font-size: 11px;
+}
+.rp-detail-title-row,
+.rp-detail-batch-heading,
+.rp-detail-batch-toolbar { justify-content: space-between; }
+.rp-detail-title-row { align-items: flex-end; }
+.rp-detail-title-row > div:first-child { min-width: 0; }
+.rp-detail-heading h1 {
+  margin: 0;
+  font-size: 31px;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.rp-detail-title-row p,
+.rp-detail-description {
+  margin-block-start: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.rp-detail-page .rp-detail-card {
+  gap: 12px;
+  padding: 17px;
+  border-radius: 13px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 1px 2px #24123409;
+}
+.rp-detail-card h2 {
+  font-size: 17px;
+  letter-spacing: -.015em;
+}
+.rp-detail-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  font-size: 13px;
+}
+.rp-detail-facts > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.rp-detail-facts dt { color: var(--muted); }
+.rp-detail-facts dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.rp-detail-facts .shared-atomic-value { font-size: 12px; }
+.rp-detail-facts .shared-icon-button {
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+.rp-detail-page .rp-detail-card .rp-release-progress { row-gap: 5px; }
+.rp-detail-page .rp-detail-card .rp-release-legend { column-gap: 10px; }
+.rp-detail-page .rp-detail-actions button {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rp-detail-page .rp-detail-actions button:hover { background: #f6f1fb; border-color: #d6c7e6; }
+.rp-detail-page .rp-detail-actions .rp-detail-primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+.rp-detail-page .rp-detail-actions .rp-detail-primary:hover { background: #563092; border-color: #563092; }
+.rp-detail-page .rp-filters a[aria-current="page"] { color: var(--accent); background: #f2ebfc; border-color: #e4d8f2; }
+.rp-detail-help { min-width: 0; align-self: center; }
+.rp-detail-help[open] { flex-basis: 100%; }
+.rp-detail-card .rp-detail-help summary {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #dacbea;
+  border-radius: 50%;
+  color: #5e3d8b;
+  background: #faf6ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.rp-detail-help summary::-webkit-details-marker { display: none; }
+.rp-detail-card .rp-detail-help p {
+  margin-block-start: 6px;
+  padding: 7px 9px;
+  border: 1px solid #e4d9ed;
+  border-radius: 7px;
+  color: #594669;
+  background: #f9f5fd;
+  font-size: 12px;
+}
+.rp-detail-page .shared-status {
+  padding: 2px 7px;
+  border: 0;
+  font-size: 11px;
+  line-height: 1.42;
+}
+.rp-detail-page .shared-status-dot { width: 5px; height: 5px; }
+.rp-detail-card .shared-table table { font-size: 12px; }
+.rp-detail-card .shared-table th {
+  padding: 9px;
+  border: 0;
+  color: var(--muted);
+  background: #f8f5fb;
+  font-weight: 650;
+}
+.rp-detail-card .shared-table th:first-child { border-radius: 8px 0 0 8px; }
+.rp-detail-card .shared-table th:last-child { border-radius: 0 8px 8px 0; }
+.rp-detail-card .shared-table td { padding: 10px 9px; border-color: #f1ebf5; vertical-align: middle; }
+.rp-detail-card .shared-table tbody tr:hover { background: #fcfaff; }
+.rp-detail-card .shared-table tbody tr:last-child td { border-bottom: 0; }
+.rp-detail-card .shared-pagination { border-top: 1px solid #f1ebf5; color: var(--muted); font-size: 11px; }
+
+@media (max-width: 767px) {
+  .rp-detail-page { gap: 10px; }
+  .rp-detail-heading h1 { font-size: 25px; }
+  .rp-detail-title-row p { font-size: 12px; }
+  .rp-detail-page .rp-detail-card { padding: 12px; gap: 10px; }
+  .rp-detail-facts { gap: 8px 12px; }
+  .rp-detail-facts .shared-atomic-value { font-size: 11px; }
+  .rp-detail-card .shared-table td { padding-block: 5px; border-bottom: 0; }
+}

@@ -1,0 +1,12 @@
+{
+  "catalogId": "deviceops:jarvis.shadow.readonly.v1",
+  "protocolVersion": "1.0",
+  "components": [
+    "ShadowBoard",
+    "CoverageStrip",
+    "IncidentList",
+    "EvidenceTimeline"
+  ],
+  "actions": [],
+  "sendDataModel": false
+}

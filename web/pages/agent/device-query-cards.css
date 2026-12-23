@@ -1,0 +1,119 @@
+.agent-query-card {
+  align-self: flex-start;
+  width: min(100%, 610px);
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fbf9ff;
+  color: var(--ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.agent-query-card h3 { margin: 0; font-size: 14px; }
+.agent-query-card p { margin: 6px 0; }
+.agent-query-head, .agent-query-time, .agent-query-range, .agent-query-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+}
+.agent-query-head { justify-content: space-between; }
+.agent-query-time, .agent-query-range span { color: var(--muted); font-size: 12px; }
+.agent-query-card .agent-query-total { align-items: baseline; margin: 13px 0 8px; }
+.agent-query-total strong { font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.agent-query-filters, .agent-query-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.agent-query-filters li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px 5px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  padding: 3px 7px;
+  border: 1px solid #ded4f0;
+  border-radius: 6px;
+  background: #f4edfc;
+}
+.agent-query-filters small { color: #63478a; opacity: .92; }
+.agent-query-filters button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.agent-query-filters button:hover { background: #e8dcfa; }
+.agent-query-card a { color: #592c8c; text-underline-offset: 2px; }
+.agent-query-card > a { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; }
+.agent-query-overflow { max-width: 100%; overflow: auto; }
+.agent-query-card table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.agent-query-card caption { padding: 5px 0; text-align: start; font-weight: 650; }
+.agent-query-card td, .agent-query-card th { padding: 5px 6px; border-top: 1px solid var(--line); text-align: start; }
+.agent-query-card tbody th { font-weight: 500; }
+.agent-query-card table td { font-variant-numeric: tabular-nums; }
+.agent-query-turn { display: flex; min-width: 0; flex-direction: column; gap: 10px; }
+
+.agent-query-card .agent-query-platform-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #f4edfc;
+  color: var(--muted);
+  font-size: 12px;
+}
+.agent-query-platform-note a { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.agent-query-platform-note a svg { flex: none; }
+.agent-query-explanation {
+  max-width: min(100%, 610px);
+  border: 1px solid #ded4f0;
+  white-space: normal;
+}
+.agent-query-explanation > header { flex-wrap: wrap; }
+.agent-query-explanation-badge {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #ece2f8;
+  color: #563092;
+  font-size: 11px;
+  font-weight: 600;
+}
+.agent-query-explanation-source, .agent-query-feedback { color: var(--muted); font-size: 11px; }
+.agent-query-recommendations .ops-quiet-button { font-weight: 600; }
+.agent-query-feedback { margin-top: 8px; }
+.agent-query-feedback-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.agent-query-feedback-actions .ops-quiet-button { min-height: 32px; gap: 4px; font-size: 12px; }
+.agent-query-feedback-actions button[aria-pressed="true"] { border-color: #8369b1; background: #ece2f8; opacity: 1; }
+.agent-query-feedback p { margin: 3px 0 0; }
+.agent-query-platform-note a:focus-visible,
+.agent-query-recommendations button:focus-visible,
+.agent-query-feedback-actions button:focus-visible {
+  outline: 2px solid #6942af;
+  outline-offset: 2px;
+}
+
+.agent-reporting-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 8px 14px;
+  margin: 10px 0 0;
+}
+.agent-reporting-facts dt { color: var(--muted); }
+.agent-reporting-facts dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }

@@ -1,0 +1,24 @@
+D01|diagnostic|any|a|1|3|DIAG-WP1|contract|presence missing false|零值 false 空快照与缺字段混淆|按协议 presence 保留原始状态|同字节断言避免把未采集误判为正常
+D02|diagnostic|any|a|1|3|DIAG-WP1|contract|sequence stale boot|上报顺序乱序或重启换代|按 boot session provider 与序号归并|旧样本不会提升当前新鲜度
+D03|diagnostic|any|a|1|3|DIAG-WP1|contract|provider scope upstream downstream|上游路径成功但下游路径未观测|按目标和路径代际分别采证|下游健康保持未知
+D04|diagnostic|windows-arm64|a|1|3|DIAG-NATIVE|native-synthetic|pnp lifecycle software|软件外设枚举生命周期变化|核同一运行与设备到达移除回执|限定软件 PnP 通过
+D05|diagnostic|windows-arm64|a|1|3|DIAG-NATIVE|native-synthetic|dns tls fail recover|原生 DNS 与 TLS 失败后恢复|通过明确就绪屏障注入并采集|DNS/TLS 分开归因且回执闭合
+D06|diagnostic|any|b|1|3|DIAG-WP1|contract|permission denied peripheral|权限拒绝与硬件不在位看起来相同|分别记录权限和外设观察|不将权限不足当作外设故障
+R01|release|windows-x64|a|1|3|WIN-KITS|static|pe ucrt crt redist|AMD64 套件的 CRT 供给需证明|递归核 PE 导入与 Redist 签名|四套静态通过且最低 Windows 原生待验
+R02|release|macos-arm64|a|1|3|MAC-CLOSE|native-synthetic|apfs rollback samevolume|升级后需要在同卷恢复已知旧包|锁同卷 APFS 路径与两包摘要|27.2.1 原生 A/B1–B3 通过
+R03|release|macos-arm64|a|1|3|MAC-CLOSE|static|minos openssl macho|成包依赖抬高系统最低版本|核每个 Mach-O 的 minOS 和 OpenSSL ABI|26.0 静态闭包通过且该版本原生待验
+R04|release|any|a|1|3|WP4|synthetic|rollback monotonic floor|回退需求遇到目录序号防回放|用更高序号引用已审旧配对|目录选择可验证且 floor 单调
+R05|release|any|a|1|3|WP4|synthetic|digest drift sbom signature|目录签名存在但对象或 SBOM 漂移|逐字节校验签名与外置对象摘要|篡改和串配被拒绝
+R06|release|windows-arm64|b|1|3|P2P-NATIVE|native-synthetic|p2p revoke publication|分发进行中撤销授权|核原连接和撤销后发布行为|撤销后零发布
+T01|task|any|a|1|3|P4-TASK|contract|stable operation expansion cursor|批量分页中断后可能重建子项|同事务提交展开页 outbox 游标与稳定 Operation|回放沿用原分母与身份
+T02|task|any|a|1|3|P4-TASK|host-synthetic|late claim cancel|取消与晚到 Claim 竞争|对照原 Claim、取消修订与当前代际|晚到 Claim 拒绝
+T03|task|any|a|1|3|WP2|contract|legacy backlog capability|旧积压和直接派发可能绕开受管门禁|Go 与 C++ 各自重验声明能力|未授权的受管路径闭门
+T04|task|any|a|1|3|WP3|host-synthetic|receipt ack duplicate|回执已提交但 ACK 丢失|按原 Claim 和原字节补报|首次入库时间不变且重复回报核销
+T05|task|any|a|1|3|P4-TASK|host-synthetic|capacity ten thousand execute|完整执行与仅展开测试容易混算|分开记录完成、积压和取消分母|10k 宿主合成执行证据独立
+T06|task|any|b|1|3|P4-TASK|host-synthetic|hundred thousand expansion cancel|十万目标只验证展开和取消|以展开页与清退证据核分母|记录 100k 展开取消，不外推执行容量
+H01|recovery|any|a|1|3|WP3|host-synthetic|pgdump restore claim ledger|恢复可能遗失原 Claim 或目录定义|恢复到独立 PG 并核表、行、摘要、权限|完整副本对账通过
+H02|recovery|any|a|1|3|WP3|host-synthetic|sqlite wal journal backup|单拷 SQLite 主文件会漏掉已提交 WAL|使用 SQLite 备份 API 与核对 journal|补报状态与原回执保持
+H03|recovery|any|a|1|3|WP3|host-synthetic|installer outcome unknown hold|安装效果未知且端侧进程退出|冻结原操作并保留 UNKNOWN|恢复不重新启动 Installer
+H04|recovery|any|a|1|3|WP3|synthetic|backup floor replay old revision|恢复旧库可能回退权威序号|撤销和 floor 独立保存与校验|旧序号和同序号漂移继续拒绝
+H05|recovery|any|a|1|3|P4-TASK|contract|worker fence takeover epoch|过期 Worker 可能和新 owner 竞争写入|递增 fence，沿用原 Claim 对账|受控接管测试保持单一写者
+H06|recovery|windows-arm64|b|1|3|P4-HOLD|recorded-hold|clixml progress held|进度解析误判导致首轮 HOLD|复核已经入账的 G01 与真实错误|保留首轮 HOLD，避免重放原业务动作

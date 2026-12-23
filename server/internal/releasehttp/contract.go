@@ -1,0 +1,217 @@
+// Package releasehttp implements the isolated, single-target HTTP release candidate.
+// Its caller supplies trusted facts and grants. The production server does not register it.
+package releasehttp
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+const (
+	CommandType = "release_http_wp2"
+	Mode        = "HTTP_ONLY"
+	Platform    = "windows-11-arm64"
+)
+
+var (
+	ErrDenied   = errors.New("release admission denied")
+	ErrConflict = errors.New("release identity or version conflict")
+	ErrHold     = errors.New("release outcome requires reconciliation")
+	ErrClosed   = errors.New("release ledger is closed or commit outcome unknown")
+
+	identifier = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$`)
+	digest     = regexp.MustCompile(`^[0-9a-f]{64}$`)
+)
+
+type Target struct {
+	Tenant, Site, Device, App, WindowsBuild, Boot string
+}
+
+type Artifact struct {
+	ID, Version, Signer, URL, SHA256 string
+	Size                             int64
+}
+
+type InstallerProfile struct {
+	Before, After             Artifact
+	LaunchProfile             string
+	DownloadMS, SoftTimeoutMS int64
+	ClaimTTLMS                int64
+}
+
+type HealthProfile struct {
+	Probe                string
+	WindowMS, DeadlineMS int64
+	SlotToleranceMS      int64
+}
+
+type Plan struct {
+	Schema, Transport, Platform string
+	Target                      Target
+	Release, Batch, Operation   string
+	Command, Attempt, BeforeApp string
+	Installer                   InstallerProfile
+	Health                      HealthProfile
+	NotBeforeMS, DeadlineMS     int64
+}
+
+// EncodePlan gives the exact versioned bytes to display, hash and approve.
+func EncodePlan(p Plan) ([]byte, error) {
+	if !p.valid() {
+		return nil, ErrDenied
+	}
+	return json.Marshal(p)
+}
+
+func decodePlan(raw []byte) (Plan, error) {
+	var p Plan
+	if len(raw) > 16384 || json.Unmarshal(raw, &p) != nil || !p.valid() {
+		return Plan{}, ErrDenied
+	}
+	canonical, err := EncodePlan(p)
+	if err != nil || !bytes.Equal(raw, canonical) {
+		// Reject unknown, duplicate and case-aliased keys, and noncanonical encodings.
+		return Plan{}, ErrDenied
+	}
+	return p, nil
+}
+
+func hash(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+func profileHash(p InstallerProfile) string {
+	b, _ := json.Marshal(p)
+	return hash(b)
+}
+
+func (p Plan) valid() bool {
+	return p.Schema == "release-http-wp2-v1" && p.Transport == Mode && p.Platform == Platform &&
+		validIDs(p.Target.Tenant, p.Target.Site, p.Target.Device, p.Target.App, p.Target.WindowsBuild, p.Target.Boot,
+			p.Release, p.Batch, p.Operation, p.Command, p.Attempt, p.BeforeApp, p.Installer.LaunchProfile, p.Health.Probe) &&
+		p.Installer.Before.valid() && p.Installer.After.valid() &&
+		p.Installer.Before.ID != p.Installer.After.ID && p.Installer.Before.SHA256 != p.Installer.After.SHA256 &&
+		p.Installer.Before.Version != p.Installer.After.Version && p.Installer.Before.Signer == p.Installer.After.Signer &&
+		p.NotBeforeMS > 0 && p.DeadlineMS > p.NotBeforeMS && p.DeadlineMS-p.NotBeforeMS <= 1200000 &&
+		p.Installer.DownloadMS > 0 && p.Installer.DownloadMS <= 300000 &&
+		p.Installer.SoftTimeoutMS > 0 && p.Installer.SoftTimeoutMS <= 120000 &&
+		p.Installer.ClaimTTLMS > 0 && p.Installer.ClaimTTLMS <= 10000 &&
+		p.Health.WindowMS >= 120000 && p.Health.DeadlineMS >= p.Health.WindowMS && p.Health.DeadlineMS <= 600000 &&
+		p.Health.SlotToleranceMS > 0 && p.Health.SlotToleranceMS < p.Health.WindowMS/4
+}
+
+func validIDs(values ...string) bool {
+	for _, value := range values {
+		if !identifier.MatchString(value) {
+			return false
+		}
+	}
+	return true
+}
+
+func (a Artifact) valid() bool {
+	u, err := url.Parse(a.URL)
+	return err == nil && u.Scheme == "https" && u.Hostname() != "" && u.User == nil && u.Fragment == "" &&
+		u.Path != "" && !u.ForceQuery && u.RawQuery == "" && len(a.URL) <= 2048 &&
+		strings.HasPrefix(a.URL, "https://") && !strings.ContainsAny(a.URL, "@?#\\") && frameField(a.URL) &&
+		validIDs(a.ID, a.Version, a.Signer) && digest.MatchString(a.SHA256) && a.Size > 0
+}
+
+type Head struct {
+	Owner                            string
+	Epoch, Resource, Version, Freeze uint64
+}
+
+type Command struct {
+	Type, Mode, Platform        string
+	Target                      Target
+	Release, Batch, Operation   string
+	Command, Attempt, BeforeApp string
+	BeforeVersion               string
+	Artifact                    Artifact
+	LaunchProfile               string
+	PlanDigest, ProfileDigest   string
+	OwnerEpoch, ResourceEpoch   uint64
+	DeadlineMS                  int64
+	DownloadMS, SoftTimeoutMS   int64
+}
+
+type Claim struct {
+	Command             Command
+	ID                  string
+	IssuedMS, ExpiresMS int64
+}
+
+// Grant and Facts are read from the candidate's authenticated authority port.
+// They are never decoded from a device command or generated by a Worker.
+type Grant struct {
+	ID, PlanDigest, Purpose string
+	Target                  Target
+	ExpiresMS               int64
+	Current                 bool
+}
+
+type Facts struct {
+	Target                           Target
+	Version, AppInstance, Signer     string
+	LaunchProfile                    string
+	HTTPOnly, Online, Fence, Healthy bool
+	Exclusive, RollbackQualified     bool
+	ObservedMS                       int64
+}
+
+type Authority interface {
+	Current(target Target, purpose string) (Grant, Facts, error)
+}
+
+func (c Command) Validate() error {
+	if c.Type != CommandType || c.Mode != Mode || c.Platform != Platform || !c.Artifact.valid() ||
+		!validIDs(c.Release, c.Batch, c.Operation, c.Command, c.Attempt, c.Target.Tenant, c.Target.Site,
+			c.Target.Device, c.Target.App, c.Target.WindowsBuild, c.Target.Boot, c.BeforeApp, c.BeforeVersion, c.LaunchProfile) ||
+		!digest.MatchString(c.PlanDigest) || !digest.MatchString(c.ProfileDigest) || c.OwnerEpoch == 0 ||
+		c.ResourceEpoch == 0 || c.OwnerEpoch > math.MaxInt64 || c.ResourceEpoch > math.MaxInt64 ||
+		c.DeadlineMS <= 0 || c.DownloadMS <= 0 || c.DownloadMS > 300000 ||
+		c.SoftTimeoutMS <= 0 || c.SoftTimeoutMS > 120000 {
+		return fmt.Errorf("invalid managed command: %w", ErrDenied)
+	}
+	return nil
+}
+
+// FixtureFrame is the offline paired-runner carrier. It is not a production RPC.
+// Fields are canonical ASCII, one per line, with no optional trailing fields.
+func (c Command) FixtureFrame() (string, error) {
+	if err := c.Validate(); err != nil {
+		return "", err
+	}
+	fields := []string{c.Type, c.Mode, c.Platform, c.Target.Tenant, c.Target.Site, c.Target.Device, c.Target.App,
+		c.Target.WindowsBuild, c.Target.Boot, c.Release, c.Batch, c.Operation, c.Command, c.Attempt, c.BeforeApp,
+		c.BeforeVersion, c.Artifact.ID, c.Artifact.Version, c.Artifact.Signer, c.Artifact.URL, c.Artifact.SHA256,
+		strconv.FormatInt(c.Artifact.Size, 10), c.LaunchProfile, c.PlanDigest, c.ProfileDigest,
+		strconv.FormatUint(c.OwnerEpoch, 10), strconv.FormatUint(c.ResourceEpoch, 10), strconv.FormatInt(c.DeadlineMS, 10),
+		strconv.FormatInt(c.DownloadMS, 10), strconv.FormatInt(c.SoftTimeoutMS, 10)}
+	for _, f := range fields {
+		if !frameField(f) {
+			return "", ErrDenied
+		}
+	}
+	return strings.Join(fields, "\n") + "\n", nil
+}
+
+func frameField(value string) bool {
+	for _, r := range value {
+		if r < 33 || r > 126 {
+			return false
+		}
+	}
+	return true
+}

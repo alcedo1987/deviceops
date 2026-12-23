@@ -1,0 +1,147 @@
+.signing-page { display: grid; min-width: 0; align-content: start; gap: 14px; color: var(--ink); }
+
+.signing-heading, .signing-heading-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.signing-heading h1 { margin: 1px 0 4px; font-size: clamp(24px, 2.1vw, 32px); line-height: 1.2; }
+.signing-heading p { margin: 0; color: var(--muted); font-size: 13px; }
+.signing-heading .signing-eyebrow { color: var(--accent); font-size: 11px; font-weight: 650; }
+.signing-heading-actions { align-items: center; }
+.signing-heading-actions .signing-register-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.signing-heading-actions .signing-register-button:hover { border-color: #563092; background: #563092; }
+
+.signing-phase {
+  padding: 3px 7px;
+  border: 1px solid #ece0f6;
+  border-radius: 999px;
+  background: #f6f1fb;
+  color: #684c83;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.signing-track-cards { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.signing-track-cards button {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.signing-track-cards button > svg { flex: none; color: var(--accent); }
+.signing-track-cards button > span { min-width: 0; }
+.signing-track-cards button strong { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; white-space: nowrap; }
+.signing-track-cards button small { display: block; color: var(--muted); font-size: 10px; }
+.signing-track-cards button small b { color: var(--accent); font-size: 12px; font-variant-numeric: tabular-nums; }
+.signing-track-cards button:hover { border-color: #d2c0e7; background: #fbf8fe; }
+.signing-track-cards button[aria-pressed="true"] { border-color: #c5adde; background: #f6f0fb; }
+
+.signing-tabs { display: flex; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--line); }
+.signing-tabs > a {
+  padding: 6px 9px 9px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.signing-tabs > a:hover, .signing-tabs > a[aria-current="page"] { color: var(--accent); }
+.signing-tabs > a[aria-current="page"] { border-bottom-color: var(--accent); }
+
+.signing-table-panel { display: grid; min-width: 0; align-content: start; gap: 12px; padding: 16px; }
+.signing-table-panel h2 { margin: 0; font-size: 16px; }
+.signing-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.signing-search { position: relative; flex-basis: 320px; max-width: 100%; }
+.signing-search svg { position: absolute; left: 10px; top: 50%; color: var(--muted); pointer-events: none; transform: translateY(-50%); }
+.signing-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 9px 6px 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.signing-filters .round-select { width: 118px; }
+.signing-filter-hint { color: var(--muted); font-size: 11px; }
+
+.signing-table-panel .shared-table table { font-size: 13px; }
+.signing-table-panel .shared-table :is(th, td) { padding: 10px 9px; vertical-align: middle; }
+.signing-table-panel .shared-table th { border: 0; background: #f6f2f9; color: var(--muted); font-size: 12px; }
+.signing-table-panel .shared-table th:first-child { border-radius: 8px 0 0 8px; }
+.signing-table-panel .shared-table th:last-child { border-radius: 0 8px 8px 0; }
+.signing-table-panel tbody tr:not(.shared-table-empty-row) { cursor: pointer; }
+.signing-table-panel tbody tr:not(.shared-table-empty-row):hover { background: #f9f5fc; }
+.signing-table-panel tbody tr[data-selected] { background: #f3ebfc; }
+.signing-table-panel .shared-table-empty-row td { border-bottom: 0; }
+.signing-table-panel .shared-table-empty-row p { margin: 7px 0 2px; color: var(--muted); font-size: 13px; }
+.signing-primary-cell { display: grid; gap: 3px; justify-items: start; min-width: 0; }
+.signing-primary-cell .shared-atomic { color: var(--muted); }
+.signing-row-action, .signing-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 3px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.signing-row-action:hover, .signing-row-link:hover { background: #f1e9fa; }
+.signing-row-action { white-space: nowrap; }
+
+.signing-key-validity { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; min-width: 0; }
+.signing-key-validity > span { color: var(--muted); font-size: 11px; }
+.signing-table-panel .shared-pagination { padding-block: 10px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.signing-table-panel .shared-page-controls button { min-height: 30px; padding: 4px 7px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+.signing-table-panel .shared-page-controls button:disabled { opacity: .45; }
+
+@media (min-width: 768px) {
+  .signing-table-panel .shared-table th:first-child { width: 25%; }
+  .signing-table-panel .shared-table th:last-child { width: 74px; }
+  .signing-table-panel .shared-table[aria-label="签名条目"] th:nth-child(3) { width: 64px; }
+  .signing-table-panel .shared-table[aria-label="签名条目"] th:nth-child(5) { width: 23%; }
+  .signing-table-panel .shared-table[aria-label="签名者"] th:nth-child(4) { width: 25%; }
+}
+
+@media (max-width: 767px) {
+  .signing-page { gap: 10px; }
+  .signing-heading { align-items: flex-start; }
+  .signing-table-panel { padding: 12px; }
+  .signing-track-cards button { padding-inline: 8px; }
+  .signing-search { flex: 1 0 175px; }
+  .signing-table-panel .shared-table :is(th, td) { padding: 6px 8px; }
+  .signing-table-panel .shared-table-empty-row td { display: block; }
+}

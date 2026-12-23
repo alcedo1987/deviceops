@@ -1,0 +1,247 @@
+.shared-overlay.signing-detail-drawer[open],
+.shared-overlay.signing-original-dialog[open] {
+  --signing-detail-inset: 17px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.shared-overlay.signing-detail-drawer[open] {
+  inset: 0 0 0 auto;
+  width: min(670px, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border-radius: 15px 0 0 15px;
+}
+
+.shared-overlay.signing-original-dialog[open] {
+  width: min(690px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  border-radius: 15px;
+}
+
+.signing-detail-drawer > .shared-overlay-heading,
+.signing-original-dialog > .shared-overlay-heading {
+  flex: none;
+  padding: 15px var(--signing-detail-inset);
+}
+
+.signing-detail-drawer .shared-overlay-heading h2,
+.signing-original-dialog .shared-overlay-heading h2 { font-size: 16px; }
+
+.signing-detail-drawer .shared-overlay-heading p,
+.signing-original-dialog .shared-overlay-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.signing-detail-drawer > .shared-overlay-content,
+.signing-original-dialog > .shared-overlay-content,
+.signing-drawer-region {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.signing-drawer-body,
+.signing-original-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 11px;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px var(--signing-detail-inset);
+}
+
+.signing-drawer-body :is(h3, p) { margin: 0; }
+.signing-drawer-body h3 { font-size: 14px; }
+.signing-drawer-body a { color: var(--accent); }
+
+.signing-detail-card {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+}
+
+.signing-detail-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.signing-detail-card-heading h3 { display: inline-flex; align-items: center; gap: 6px; }
+.signing-detail-card-heading svg { color: var(--accent); }
+
+.signing-detail-card .jv-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  margin: 0;
+}
+
+.signing-detail-card .jv-facts > div {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0eaf5;
+}
+
+.signing-detail-card .jv-facts dt { margin-bottom: 3px; font-size: 11px; font-weight: 650; }
+.signing-detail-card .jv-facts dd { margin: 0; font-size: 12px; }
+.signing-detail-muted { color: var(--muted); font-size: 12px; }
+
+.signing-summary-digest,
+.signing-inline-original .signed-digest,
+.signing-original-body .signed-digest {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #eadff2;
+  border-radius: 8px;
+  background: #faf7fd;
+  color: #513573;
+}
+
+.signing-summary-digest { display: grid; justify-items: start; gap: 5px; font-size: 12px; }
+.signing-summary-digest > span:first-child { font-size: 11px; font-weight: 650; }
+.signing-summary-digest .shared-atomic { width: fit-content; max-width: 100%; }
+.signing-inline-original .signed-check,
+.signing-original-body .signed-check { font-size: 12px; font-weight: 650; }
+.signing-inline-original .signed-views > .signed-actions:last-child { display: none; }
+
+.signing-inline-original .signed-views [role="tablist"],
+.signing-original-body .signed-views [role="tablist"] {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid #efe6f4;
+  border-radius: 8px;
+  background: #f5f0fa;
+}
+
+.signing-inline-original .signed-views [role="tab"],
+.signing-original-body .signed-views [role="tab"] {
+  min-height: 27px;
+  padding: 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 12px;
+}
+
+.signing-inline-original .signed-views [role="tab"][aria-selected="true"],
+.signing-original-body .signed-views [role="tab"][aria-selected="true"] {
+  border-color: #ebe2f3;
+  background: #fff;
+  color: var(--accent);
+  font-weight: 650;
+}
+
+.signing-inline-original .signed-content,
+.signing-original-body .signed-content {
+  max-height: min(38dvh, 265px);
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #302740;
+  color: #efe8fb;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.signing-withdrawal-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #f0dcc9;
+  border-radius: 8px;
+  background: #fff7ef;
+  color: #8b4d33;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.signing-withdrawal-note > svg { flex: none; margin-top: 2px; }
+.signing-withdrawal-note button { margin-top: 5px; }
+
+.signing-related-list {
+  display: grid;
+  gap: 5px;
+  max-height: 155px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.signing-related-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 7px;
+  border-bottom: 1px solid #f0eaf5;
+  font-size: 12px;
+}
+
+.signing-related-list a { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.signing-related-list .shared-status { flex: none; }
+
+.signing-drawer-footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px var(--signing-detail-inset);
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.signing-drawer-footer button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.signing-drawer-footer .signing-drawer-danger {
+  border-color: #f4c7d2;
+  background: #fff4f7;
+  color: #a02e4c;
+}
+
+@media (max-width: 767px) {
+  .shared-overlay.signing-detail-drawer[open],
+  .shared-overlay.signing-original-dialog[open] { --signing-detail-inset: 11px; }
+  .shared-overlay.signing-detail-drawer[open] { border-radius: 0; }
+  .shared-overlay.signing-original-dialog[open] { width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+  .signing-detail-drawer > .shared-overlay-heading,
+  .signing-original-dialog > .shared-overlay-heading,
+  .signing-drawer-body,
+  .signing-original-body { padding-block: 11px; }
+  .signing-drawer-footer { padding-block: 8px; }
+  .signing-drawer-footer button { padding-inline: 6px; }
+}

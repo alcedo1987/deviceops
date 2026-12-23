@@ -1,0 +1,97 @@
+# Local Developer Preview. Only the compiler needs a module proxy.
+services:
+  compile:
+    image: golang:1.26.2-bookworm
+    working_dir: /src/server
+    environment:
+      CGO_ENABLED: "0"
+      GOTOOLCHAIN: local
+      GOWORK: "off"
+      GOTELEMETRY: "off"
+      GOPROXY: https://proxy.golang.org
+      GOVCS: "*:off"
+    volumes:
+      - ./server:/src/server:ro
+      - ./protectedproto:/src/protectedproto:ro
+      - programs:/out
+      - modules:/go/pkg/mod
+      - builds:/root/.cache/go-build
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        go build -mod=readonly -trimpath -buildvcs=false \
+          -ldflags '-X github.com/QF1987/terminal-agent-go/internal/cmd.buildVersion=0.1.0-preview' \
+          -o /out/device-ctl.new ./cmd/device-ctl
+        mv /out/device-ctl.new /out/device-ctl
+
+  db:
+    image: postgres:18.3
+    networks: [preview]
+    entrypoint: ["/bin/bash", "/preview/start.sh", "postgres"]
+    environment:
+      POSTGRES_DB: deviceops
+      POSTGRES_PASSWORD_FILE: /bootstrap/db-password
+    volumes:
+      - ./docker/preview:/preview:ro
+      - database:/var/lib/postgresql
+      - bootstrap:/bootstrap
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "deviceops"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  init:
+    image: postgres:18.3
+    networks: [preview]
+    entrypoint: ["/bin/bash", "/preview/start.sh", "init"]
+    tmpfs: [/var/lib/postgresql]
+    depends_on:
+      db:
+        condition: service_healthy
+      compile:
+        condition: service_completed_successfully
+    volumes:
+      - ./docker/preview:/preview:ro
+      - programs:/out:ro
+      - bootstrap:/bootstrap
+      - state:/state
+
+  app:
+    image: postgres:18.3
+    networks: [preview, console]
+    user: postgres
+    read_only: true
+    tmpfs: [/tmp, /var/lib/postgresql]
+    entrypoint: ["/bin/bash", "/preview/start.sh", "serve"]
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    environment:
+      DEVICEOPS_PORT: "${DEVICEOPS_PORT:-18080}"
+      FILE_STORAGE_DIR: /state/files
+      HOME: /state
+    ports:
+      - "127.0.0.1:${DEVICEOPS_PORT:-18080}:8080"
+    volumes:
+      - ./docker/preview:/preview:ro
+      - programs:/out:ro
+      - state:/state
+    healthcheck:
+      test: ["CMD", "/bin/bash", "/preview/start.sh", "health"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+networks:
+  console: {}
+  preview:
+    internal: true
+volumes:
+  database:
+  bootstrap:
+  state:
+  programs:
+  modules:
+  builds:

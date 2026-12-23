@@ -1,0 +1,25 @@
+# Super Seed policy example.
+# Import with:
+#   DATABASE_URL=postgres://... ./device-ctl p2p policy import --file docs/examples/super-seed-p2p-policy.yaml
+# The policy matches devices labelled role=super_seed. Device-side behavior still
+# comes from the existing P2P config snapshot fields; no new strategy fields are required.
+policies:
+  - name: super-seed-default
+    priority: 100
+    network: any
+    enabled: true
+    selectors:
+      - key: role
+        value: super_seed
+    config:
+      p2p_enabled: true
+      seeding_enabled: true
+      seeding_ttl_seconds: 86400
+      max_share_ratio: 100.0
+      cellular_seeding_enabled: false
+      max_upload_kbps: 20480
+      max_upload_peers: 32
+      lan_upload_enabled: true
+      wan_upload_enabled: true
+      cellular_download_enabled: true
+      min_file_size_mb_for_p2p: 1

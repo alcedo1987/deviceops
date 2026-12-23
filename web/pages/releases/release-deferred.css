@@ -1,0 +1,59 @@
+.rp-deferred-workspace { display: grid; gap: 13px; min-width: 0; }
+.rp-deferred-notice {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #dce6f8;
+  border-radius: 9px;
+  color: #355582;
+  background: #f3f7ff;
+  font-size: 13px;
+}
+.rp-deferred-notice-top, .rp-deferred-tags, .rp-deferred-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  min-width: 0;
+}
+.rp-deferred-notice-top { justify-content: space-between; }
+.rp-deferred-tags span {
+  padding: 2px 7px;
+  border: 1px solid #e3d2fc;
+  border-radius: 5px;
+  background: #f7f0ff;
+  color: #6942af;
+  font-size: 11px;
+  font-weight: 650;
+}
+.rp-deferred-notice p:last-child { font-size: 12px; }
+.rp-deferred-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px;
+  color: var(--accent);
+  white-space: nowrap;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.rp-deferred-links a:hover { text-decoration: underline; }
+
+.rp-deferred-filters .rp-release-search { max-width: 310px; }
+.rp-deferred-filters :disabled { color: var(--muted); background: #faf8fc; cursor: default; }
+.rp-deferred-list .shared-table .shared-table-empty-row td { padding: 22px 12px; color: var(--muted); text-align: center; }
+.rp-deferred-list .shared-table .shared-table-empty-row:hover { background: transparent; }
+@media (min-width: 768px) {
+  .rp-deferred-workspace .rp-deferred-list .shared-table th:nth-child(1) { width: 19%; }
+  .rp-deferred-workspace .rp-deferred-list .shared-table th:nth-child(3) { width: 18%; }
+  .rp-deferred-workspace .rp-deferred-list .shared-table th:nth-child(4) { width: 132px; }
+  .rp-deferred-workspace .rp-deferred-list .shared-table th:nth-child(5) { width: 106px; }
+  .rp-deferred-workspace .rp-deferred-list .shared-table th:nth-child(6) { width: 76px; }
+  .rp-deferred-workspace .rp-deferred-list .shared-table th:nth-child(7) { width: 78px; }
+}
+@media (max-width: 767px) {
+  .rp-deferred-filters .rp-release-search, .rp-deferred-filters .rp-release-status-filter { flex-basis: 100%; max-width: none; }
+  .rp-deferred-list .shared-table .shared-table-empty-row td { display: block; padding: 12px 4px; }
+  .rp-deferred-list .shared-table .shared-table-empty-row td::before { content: none; }
+}

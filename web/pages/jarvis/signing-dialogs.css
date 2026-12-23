@@ -1,0 +1,161 @@
+.shared-overlay.signing-mutation[open] {
+  --signing-dialog-inset: 16px;
+  display: flex;
+  flex-direction: column;
+  width: min(510px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.shared-overlay.signing-mutation-wide[open] { width: min(690px, calc(100% - 32px)); }
+.signing-mutation > .shared-overlay-heading { flex: none; padding: 14px var(--signing-dialog-inset); }
+.signing-mutation > .shared-overlay-heading h2 { font-size: 16px; }
+.signing-mutation > .shared-overlay-heading p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.signing-mutation > .shared-overlay-content,
+.signing-mutation .jv-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.signing-mutation .jv-form > fieldset {
+  min-height: 0;
+  padding: 14px var(--signing-dialog-inset);
+  overflow: auto;
+  contain: paint;
+  overscroll-behavior: contain;
+}
+
+.signing-mutation .jv-form > .jv-note { margin: 0; padding: 0 var(--signing-dialog-inset) 10px; }
+.signing-mutation .jv-mutation-footer {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 10px var(--signing-dialog-inset);
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.signing-mutation .jv-mutation-footer button { font-size: 12px; font-weight: 650; }
+.signing-mutation .jv-mutation-footer button[type="submit"] {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.signing-mutation .jv-mutation-footer button[type="submit"]:hover:not(:disabled) {
+  background: #573396;
+  border-color: #573396;
+}
+.signing-mutation-danger .jv-mutation-footer button[type="submit"] { background: #ac3654; border-color: #ac3654; }
+.signing-mutation-danger .jv-mutation-footer button[type="submit"]:hover:not(:disabled) {
+  background: #92314a;
+  border-color: #92314a;
+}
+
+.signing-signer-fields,
+.signing-mutation .signed-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+.signing-mutation .jv-form label,
+.signing-mutation .signed-source legend { color: var(--ink); font-size: 12px; font-weight: 650; }
+.signing-mutation .jv-form :is(input, textarea) { font-size: 12px; font-weight: 400; }
+.signing-mutation .jv-form textarea {
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+.signing-mutation .signed-source { padding: 7px 0 0; border: 0; }
+.signing-mutation .signed-actions[role="group"] {
+  width: fit-content;
+  max-width: 100%;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid #efe6f4;
+  border-radius: 8px;
+  background: #f5f0fa;
+}
+.signing-mutation .signed-actions[role="group"] button {
+  min-height: 27px;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #645373;
+  background: transparent;
+  font-size: 11px;
+}
+.signing-mutation .signed-actions[role="group"] button[aria-pressed="true"] {
+  color: var(--accent);
+  background: #fff;
+  border-color: #ebe2f3;
+  font-weight: 650;
+}
+.signing-mutation input[type="file"]::file-selector-button {
+  margin-inline-end: 6px;
+  padding: 4px 6px;
+  border: 1px solid #dfcde9;
+  border-radius: 6px;
+  color: var(--accent);
+  background: #f6effb;
+  font: inherit;
+  cursor: pointer;
+}
+
+.signing-material { display: grid; gap: 8px; min-width: 0; }
+.signing-mutation .signed-form > :not(.signed-source) { grid-column: 1 / -1; }
+.signing-preflight-waiting, .signing-withdrawal-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: var(--muted);
+  background: #fff;
+  font-size: 12px;
+}
+.signing-preflight-waiting svg, .signing-withdrawal-notice svg { flex: none; color: #81609f; }
+.signing-material:has(.signed-preview-fields, [role="alert"]) .signing-preflight-waiting { display: none; }
+.signing-material-caption { color: var(--muted); font-size: 11px; }
+.signing-withdrawal-notice { color: #8b3b28; border-color: #f0dbce; background: #fff6ef; }
+.signing-withdrawal-notice svg { color: #a23850; }
+.signing-mutation .signed-check { font-size: 12px; }
+.signing-mutation .signed-digest {
+  padding: 8px 10px;
+  border: 1px solid #eadff2;
+  border-radius: 8px;
+  color: #513573;
+  background: #faf7fd;
+}
+.signing-mutation .signed-preview-fields > div,
+.signing-mutation .jv-facts > div { display: block; min-width: 0; margin: 0; }
+.signing-mutation :is(.signed-preview-fields, .jv-facts) dt { color: var(--muted); font-size: 11px; font-weight: 650; }
+.signing-mutation .signed-content { max-height: min(36dvh, 245px); border-radius: 8px; color: #efe8fb; background: #302740; font-size: 12px; }
+.signing-mutation .signed-raw-preview { font-size: 12px; }
+
+@media (max-width: 640px) {
+  .shared-overlay.signing-mutation[open] {
+    --signing-dialog-inset: 11px;
+    width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .signing-mutation .signed-form { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 420px) {
+  .signing-signer-fields { grid-template-columns: minmax(0, 1fr); }
+}

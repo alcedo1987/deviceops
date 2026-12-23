@@ -1,0 +1,80 @@
+{
+  "schema": "deviceops.local-build.v1",
+  "platform": "Darwin-arm64",
+  "version": "0.0.0-local.1",
+  "tools": {
+    "clang++": {
+      "sha256": "47329d4bda4a5d8b231eafd906eb54d319e430157cd435bd89b7809cdbba70af",
+      "version": "Apple clang version 21.0.0 (clang-2100.5.3.3)"
+    },
+    "cmake": {
+      "sha256": "ac1172eecbecdeb1a2100e99e049294becd282a46f81fd575004c72f96de4be8",
+      "version": "cmake version 4.3.2"
+    },
+    "ctest": {
+      "sha256": "df9bdc79967498322858d6b48f2b38bec2108a9279a1b4893ba0d024055f5544",
+      "version": "ctest version 4.3.2"
+    },
+    "git": {
+      "sha256": "0c2d1a7dffa9727e074befbde948a8bf517dbbf877c1b4f5ff8c068fe5c0914e",
+      "version": "git version 2.54.0 (Apple Git-157)"
+    },
+    "go": {
+      "sha256": "912f19a1a95ffe44a9e349d8283c74eb1d2eace37aad3ca6ef7b9ae321eb709f",
+      "version": "go version go1.26.2 darwin/arm64"
+    },
+    "grpc_cpp_plugin": {
+      "sha256": "32f155fcb6bb0bdb4820a65d9a0cc82f66e22d31242217208c80af8ff00e0ee0",
+      "version": null
+    },
+    "make": {
+      "sha256": "00ec2a746d14279e16c6c431ec798ed7dd05070b3d8e8cebb78d4ac329a32864",
+      "version": "GNU Make 3.81"
+    },
+    "node": {
+      "sha256": "3200fbd9f7fd4410426dd541e10d1ab829d3472f270d743c7fabd1696c03fe32",
+      "version": "v24.15.0"
+    },
+    "npm": {
+      "sha256": "8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7",
+      "version": "11.12.1"
+    },
+    "openssl": {
+      "sha256": "16279848d19cf845da510e8580b46722b3ebcfaff672fe97f141d69cd04e0c8c",
+      "version": "OpenSSL 4.1.1 1 Dec 2026 (Library: OpenSSL 4.1.1 1 Dec 2026)"
+    },
+    "pkg-config": {
+      "sha256": "501a701438130660166fcd9f0ba5d7b12e3793c49247bdae63479f11f9b03880",
+      "version": "3.0.11"
+    },
+    "protoc": {
+      "sha256": "5ffdd8c0d2ec4494aa5a3b55164e71b6f39866b37d9b699d26bea77e110ac325",
+      "version": "libprotoc 36.2"
+    },
+    "python3": {
+      "sha256": "2477b47fa3ae65b9574eb18a15edb364e96948eaa1875ad3f1c80d780efc9c12",
+      "version": "Python 3.14.5"
+    }
+  },
+  "libraries": {
+    "protobuf": "36.2.0",
+    "grpc++": "1.85.4",
+    "libtorrent-rasterbar": "2.0.13",
+    "openssl": "4.1.1"
+  },
+  "webModulesSHA256": "cd71207a5759cdf62b2d7c88ee409ba05c86a942f5187d5007ce040ac3f34b8a",
+  "inputs": {
+    "web/package-lock.json": "0feb832cc788498eed81162d0d12db0ab2d0fe26ce001b66a454a3a72c043706",
+    "proto/proto.lock.json": "d756d6787f85e4e290b665033799226a929b6e7960a8c1a511e3d3bc9c4b10e7",
+    "scripts/proto-tools.json": "c952d45c42637c387a58c8f0481ecced6c02895416d79f9483088b25ee67b887",
+    "cli/package-lock.json": "563ef3f6c2d284bf76831af01b4af421ec6abf75fe8f50fe085bbc72b5bcf4e7",
+    "server/go.mod": "b2b4740ec3392bb6531830f299147f9bfd387302d46a54741e7778b732efe7fe",
+    "server/go.sum": "530128603a695b64154c643c7244a7fd784d4e765c24d0fc7bca5894412c7193",
+    "protectedproto/go.mod": "e1f531bb94086d61746dbc7b72dd9f556539f01ac9153b020f47ed0aa31ba4f9",
+    "protectedproto/go.sum": "0dad4f947869b7e109e68d7db6503283e3daef5be8f200fb568a838528440f22",
+    "device-agent/tools/protected-transport/go.mod": "7be808e9f001257f8c36cbb06d41d6c56a3e11c516e86d374f4591a34aeb5583",
+    "device-agent/tools/protected-transport/go.sum": "937197811856c86fd5621a1720fc908834e8437295571abf16a55ef2b95730df",
+    "device-agent/tools/protected-native-worker/go.mod": "7cfdad5c410367f38992b6bb1adb082fe4ee19da5376972c7cecb7bef9f22541",
+    "device-agent/tools/protected-native-worker/go.sum": "305483d681f18e4bc8f6d2f63aa7ff27568137a0a468cb75808b86fee7bcc7ef"
+  }
+}

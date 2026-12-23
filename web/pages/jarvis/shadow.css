@@ -1,0 +1,98 @@
+.shadow-page {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 14px;
+  color: var(--ink);
+}
+
+.shadow-page-heading,
+.shadow-page-actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shadow-page-heading > div:first-child { min-width: 0; }
+.shadow-page-heading h1 { margin: 1px 0 4px; font-size: clamp(24px, 2.1vw, 32px); line-height: 1.2; }
+.shadow-page-heading p { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.shadow-page-heading .shadow-eyebrow { color: var(--accent); font-size: 11px; font-weight: 650; }
+.shadow-page-actions { align-items: center; justify-content: flex-end; }
+.shadow-page-actions .ops-quiet-button { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.shadow-page-actions .shadow-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+.shadow-page-actions .shadow-primary:hover { border-color: #563092; background: #563092; }
+
+.shadow-phase {
+  padding: 3px 7px;
+  border: 1px solid #ece0f6;
+  border-radius: 999px;
+  background: #f6f1fb;
+  color: #684c83;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.shadow-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.shadow-tabs > a {
+  padding: 6px 9px 9px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.shadow-tabs > a:hover,
+.shadow-tabs > a[aria-current="page"] { color: var(--accent); }
+.shadow-tabs > a[aria-current="page"] { border-bottom-color: var(--accent); }
+
+.shadow-rules {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.shadow-rules h2 { margin: 0; font-size: 16px; }
+.shadow-rules .shared-table table { font-size: 13px; }
+.shadow-rules .shared-table :is(th, td) { padding: 8px; }
+.shadow-rules .shared-table td { vertical-align: middle; }
+.shadow-rules .shared-table th { color: var(--muted); background: #f6f2f9; border: 0; }
+.shadow-rules .shared-table th:first-child { border-radius: 8px 0 0 8px; }
+.shadow-rules .shared-table th:last-child { border-radius: 0 8px 8px 0; }
+.shadow-rule-name { color: var(--ink); overflow-wrap: anywhere; }
+.shadow-rules code { font-size: 12px; }
+.shadow-rule-action {
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shadow-rule-action:hover { background: #f3ebfa; }
+
+@media (min-width: 768px) {
+  .shadow-rules .shared-table table { table-layout: fixed; }
+  .shadow-rules .shared-table th:nth-child(1) { width: 21%; }
+  .shadow-rules .shared-table th:nth-child(2) { width: 20%; }
+  .shadow-rules .shared-table th:nth-child(3) { width: 100px; }
+  .shadow-rules .shared-table th:nth-child(5) { width: 102px; }
+  .shadow-rules .shared-table th:nth-child(6) { width: 70px; }
+}
+
+@media (max-width: 767px) {
+  .shadow-page { gap: 10px; }
+  .shadow-page-actions { justify-content: flex-start; }
+  .shadow-rules { padding: 12px; }
+}

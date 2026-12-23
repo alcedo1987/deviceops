@@ -1,0 +1,68 @@
+.agent-draft-panel {
+  flex: 0 1 auto;
+  max-height: min(320px, 35dvh);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.agent-draft-panel > header,
+.agent-draft-list > li,
+.agent-draft-buttons {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.agent-draft-panel > header,
+.agent-draft-list > li { justify-content: space-between; }
+.agent-draft-panel h3 { margin: 3px 0; font-size: 14px; }
+
+.agent-draft-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+
+.agent-draft-list > li { padding: 8px 0; border-top: 1px solid var(--line); }
+.agent-draft-row-main { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.agent-draft-deadline > span:nth-last-child(-n+2) { display: block; color: var(--muted); }
+.agent-draft-form, .agent-draft-drawer fieldset { border: 1px solid var(--line); border-radius: 8px; }
+.agent-draft-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+
+.agent-draft-form label, .agent-draft-drawer label:has(textarea) { display: grid; gap: 5px; }
+
+.agent-draft-form :is(input, select), .agent-draft-drawer textarea {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 8px;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  background: white;
+}
+
+.agent-draft-drawer { display: grid; gap: 9px; max-width: 100%; }
+.agent-draft-drawer dl { display: grid; grid-template-columns: minmax(100px, 30%) 1fr; gap: 7px 10px; }
+.agent-draft-drawer dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.agent-draft-drawer dd ul { margin: 0; padding-inline-start: 18px; }
+.agent-draft-drawer dt, .agent-draft-original > p { font-weight: 650; }
+.agent-draft-drawer fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 9px; }
+
+.agent-draft-submit {
+  background: #573192;
+  border: 1px solid #573192;
+  color: white;
+  font: inherit;
+  border-radius: 7px;
+  min-height: 32px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.agent-draft-submit:disabled { opacity: .52; cursor: default; }
+.agent-draft-form .agent-draft-buttons { align-self: end; }

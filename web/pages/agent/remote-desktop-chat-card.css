@@ -1,0 +1,63 @@
+.agent-remote-desktop-card {
+  width: min(100%, 480px);
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.agent-remote-desktop-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.agent-remote-desktop-card p {
+  margin: 6px 0;
+  color: var(--muted);
+}
+
+.agent-remote-desktop-card fieldset {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.agent-remote-desktop-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.agent-remote-desktop-option:has(input:checked) {
+  border-color: #af91ca;
+  background: #f6f0fb;
+}
+
+.agent-remote-desktop-option input { margin: 3px 0 0; }
+.agent-remote-desktop-option strong,
+.agent-remote-desktop-option code,
+.agent-remote-desktop-option small { display: block; }
+.agent-remote-desktop-option code,
+.agent-remote-desktop-option small { color: var(--muted); }
+
+.agent-remote-desktop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 8px;
+}

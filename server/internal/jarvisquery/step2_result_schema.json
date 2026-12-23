@@ -1,0 +1,101 @@
+{
+  "max_list_rows": 50,
+  "max_group_rows": 100,
+  "max_result_bytes": 122880,
+  "fields": {
+    "task_id": {"kind": "uuid", "label": "发布任务 ID"},
+    "task_name": {"kind": "text", "label": "发布任务", "max_bytes": 512},
+    "file_name": {"kind": "text", "label": "文件名称", "max_bytes": 512, "nullable": true},
+    "batch_id": {"kind": "uuid", "label": "批次 ID"},
+    "batch_number": {"kind": "integer", "label": "批次编号"},
+    "device_id": {"kind": "id", "label": "设备 ID", "max_bytes": 400, "filter_max_bytes": 100},
+    "device_name": {"kind": "text", "label": "设备名称", "max_bytes": 512},
+    "name": {"kind": "text", "label": "设备名称", "max_bytes": 256},
+    "platform": {"kind": "enum", "label": "系统平台", "values": ["windows", "linux", "macos", "android", "unknown"]},
+    "device_status": {"kind": "enum", "label": "设备状态", "values": ["online", "offline", "error", "maintenance", "unknown"]},
+    "outcome": {"kind": "enum", "label": "结果口径", "values": ["success", "failed", "needs_attended"]},
+    "outcome_status": {
+      "kind": "enum",
+      "label": "下发结果",
+      "values": [
+        "pending", "ready", "downloading", "downloaded", "installing", "installed",
+        "download_failed", "install_failed", "cancelled", "retrying", "needs_attended", "unknown"
+      ]
+    },
+    "error_code": {
+      "kind": "enum",
+      "label": "错误码",
+      "values": ["NETWORK_ERROR", "SERVER_ERROR", "STORAGE_ERROR", "CHECKSUM_FAILED", "INSTALL_ERROR", "BUSINESS_ERROR"],
+      "nullable": true
+    },
+    "retry_count": {"kind": "integer", "label": "重试次数", "unit": "次", "nullable": true},
+    "failed_at": {"kind": "time", "label": "失败时间", "nullable": true},
+    "installed_at": {"kind": "time", "label": "安装时间", "nullable": true},
+    "updated_at": {"kind": "time", "label": "更新时间"},
+    "last_heartbeat": {"kind": "time", "label": "最近心跳"},
+    "cpu_percent": {"kind": "number", "label": "CPU 使用率", "unit": "%", "nullable": true},
+    "memory_percent": {"kind": "number", "label": "内存使用率", "unit": "%", "nullable": true},
+    "disk_percent": {"kind": "number", "label": "磁盘使用率", "unit": "%", "nullable": true},
+    "network_rx_bytes": {"kind": "integer", "label": "接收字节", "unit": "B", "nullable": true},
+    "network_tx_bytes": {"kind": "integer", "label": "发送字节", "unit": "B", "nullable": true},
+    "uptime_seconds": {"kind": "integer", "label": "运行时长", "unit": "s", "nullable": true},
+    "telemetry_received_at": {"kind": "time", "label": "遥测接收时间", "nullable": true},
+    "telemetry_reported_at": {"kind": "time", "label": "遥测上报时间", "nullable": true},
+    "open_fault_count": {"kind": "count", "label": "未解决故障", "unit": "条"},
+    "fault_id": {"kind": "id", "label": "事件 ID", "max_bytes": 200},
+    "fault_type": {"kind": "enum", "label": "故障类型", "values": ["hardware", "software", "network", "medicine_stock", "unknown"]},
+    "severity": {"kind": "enum", "label": "严重度", "values": ["low", "medium", "high", "critical", "unknown"]},
+    "resolved": {"kind": "boolean", "label": "已解决"},
+    "occurred_at": {"kind": "time", "label": "发生时间"},
+    "resolved_at": {"kind": "time", "label": "解决时间", "nullable": true},
+    "outcome_count": {"kind": "count", "label": "下发记录数", "unit": "条"},
+    "device_count": {"kind": "count", "label": "设备数", "unit": "台"},
+    "event_count": {"kind": "count", "label": "故障事件数", "unit": "条"}
+  },
+  "datasets": {
+    "delivery.device_outcomes": {
+      "version": 1,
+      "list": [
+        "task_id", "task_name", "file_name", "batch_id", "batch_number", "device_id", "device_name", "platform",
+        "device_status", "outcome_status", "error_code", "retry_count", "failed_at", "installed_at", "updated_at"
+      ],
+      "metrics": ["outcome_count", "device_count"],
+      "groups": ["platform", "device_status", "outcome_status", "error_code"],
+      "filters": {
+        "task_id": ["eq"], "batch_id": ["eq"], "device_id": ["eq"], "name": ["eq", "contains"], "platform": ["eq"],
+        "device_status": ["eq"], "outcome": ["eq"], "outcome_status": ["eq"], "error_code": ["eq"],
+        "updated_at": ["gte", "lt"], "failed_at": ["gte", "lt"]
+      },
+      "row_key": ["batch_id", "device_id"],
+      "row_total": "outcome_count"
+    },
+    "telemetry.device_health": {
+      "version": 1,
+      "lookup": [
+        "device_id", "device_name", "platform", "device_status", "last_heartbeat", "cpu_percent", "memory_percent",
+        "disk_percent", "network_rx_bytes", "network_tx_bytes", "uptime_seconds",
+        "telemetry_received_at", "telemetry_reported_at", "open_fault_count"
+      ],
+      "ambiguous_lookup": ["device_id", "device_name"],
+      "metrics": ["device_count"],
+      "filters": {"device_id": ["eq"], "name": ["eq"]},
+      "row_key": ["device_id"],
+      "row_total": "device_count"
+    },
+    "telemetry.fault_events": {
+      "version": 1,
+      "list": [
+        "fault_id", "device_id", "device_name", "platform", "device_status",
+        "fault_type", "severity", "resolved", "occurred_at", "resolved_at"
+      ],
+      "metrics": ["event_count"],
+      "groups": ["platform", "severity", "resolved", "fault_type"],
+      "filters": {
+        "device_id": ["eq"], "name": ["eq", "contains"], "platform": ["eq"], "device_status": ["eq"],
+        "fault_type": ["eq"], "severity": ["eq"], "resolved": ["eq"], "occurred_at": ["gte", "lt"]
+      },
+      "row_key": ["fault_id"],
+      "row_total": "event_count"
+    }
+  }
+}

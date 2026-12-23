@@ -1,0 +1,18 @@
+.phase2-page, .profile-page {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  align-content: start;
+}
+.phase2-page { padding: clamp(14px, 2vw, 26px); }
+.phase2-page :is(h1, h2, p), .profile-page h1 { margin: 0; overflow-wrap: anywhere; }
+.profile-page h2 { font-size: 1rem; }
+.phase2-tag { color: var(--muted); font-size: .83rem; }
+.profile-page .ops-profile-identity { margin: 0; }
+.profile-page .ops-profile-section { margin: 0; min-width: 0; }
+.profile-page .ops-profile-section h2 { margin: 0 0 8px; }
+.profile-page .ops-profile-section li { min-width: 0; margin: 3px 0; }
+.profile-page > button { justify-self: start; }
+.profile-preferences { display: grid; gap: 10px; }
+.profile-preferences label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.profile-preferences select { max-width: 100%; }

@@ -1,0 +1,61 @@
+name: Preview checks
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.2'
+          cache: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      # The full descriptor check also needs the locked macOS protoc binary.
+      - name: Check protocol sources and generated files against the lock
+        working-directory: scripts
+        run: |
+          python3 -B - <<'PY'
+          from proto import ROOT, load_contract, check_files
+          from p5_wp1_contract import proto_inventory, require
+          lock, outputs = load_contract()
+          sources = proto_inventory(ROOT)
+          require(sources == lock["protoSha256"], "proto digest mismatch")
+          check_files(outputs)
+          print(f"Checked {len(sources)} protocol sources and {len(outputs)} generated files")
+          PY
+
+      - name: Test Web
+        working-directory: web
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          npm test
+
+      - name: Test CLI
+        working-directory: cli
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+
+      - name: Test Go server
+        working-directory: server
+        run: go test -mod=readonly ./internal/webui ./internal/cmd ./internal/server ./internal/store ./internal/capability
+
+      - name: Test shared Go protocol
+        working-directory: protectedproto
+        run: go test -mod=readonly ./...

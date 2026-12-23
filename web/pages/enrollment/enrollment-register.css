@@ -1,0 +1,117 @@
+.registration-workspace { display: grid; gap: 14px; min-width: 0; }
+.registration-statuses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.registration-status {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  min-width: 0; padding: 12px; border: 1px solid #e8e0ee; border-radius: 10px;
+  color: var(--ink); background: #fff; text-decoration: none;
+}
+.registration-status:hover { border-color: #bea7d9; text-decoration: none; }
+.registration-status[aria-current="page"] { border-color: #9e7fd0; background: #f8f2fc; box-shadow: inset 0 0 0 1px #e7d9f7; }
+.registration-status strong { color: #342547; font-size: 18px; font-variant-numeric: tabular-nums; }
+.registration-status .shared-status, .registration-workspace .shared-table .shared-status { font-size: 11px; }
+.registration-results {
+  container: registration-results / inline-size;
+  display: grid; gap: 12px; min-width: 0; padding: 17px;
+  box-shadow: 0 1px 2px #24123409;
+}
+.registration-results h2 { margin: 0; }
+.registration-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.registration-query { flex: 0 1 285px; }
+.registration-results .shared-picker-field { min-width: 0; }
+.registration-results .shared-picker-field > input,
+.registration-dialog .shared-picker-field > :is(input, textarea) {
+  min-width: 0; min-height: 36px; width: 100%; border: 1px solid var(--line); border-radius: 8px;
+  padding: 7px 10px; color: var(--ink); background: #fff; font-size: 13px;
+}
+.registration-filters button.registration-control, .registration-dialog button.registration-control,
+.registration-workspace .shared-table .registration-control {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px;
+  padding: 5px 9px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #fff;
+  font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.registration-workspace button.registration-control:hover, .registration-dialog button.registration-control:hover {
+  background: #f6f1fb; border-color: #d6c7e6;
+}
+.registration-workspace button.registration-danger, .registration-dialog button.registration-danger {
+  border-color: #b82c49; color: #fff; background: #b82c49;
+}
+.registration-workspace button.registration-danger:hover, .registration-dialog button.registration-danger:hover {
+  border-color: #a1253f; color: #fff; background: #a1253f;
+}
+.registration-filters button.registration-link {
+  border: 0; color: var(--accent); background: none; font-weight: 600; cursor: pointer;
+}
+.registration-filters button.registration-link:hover { text-decoration: underline; }
+.registration-filter-path {
+  min-width: 0; max-width: min(230px, 100%); padding-block: 7px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px;
+}
+.registration-advanced {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr));
+  align-items: end; gap: 8px; flex-basis: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px;
+  background: #f9f6fc;
+}
+.registration-advanced button { justify-self: start; min-height: 34px; }
+.registration-note { margin: 0; color: var(--muted); font-size: 12px; }
+.registration-results .shared-table :is(td, th) { padding: 9px 7px; }
+.registration-results .shared-table { border-radius: 8px; }
+.registration-results .shared-table table { font-size: 12px; }
+.registration-results .shared-table th { color: var(--muted); background: #f6f2f9; border: 0; }
+.registration-results .shared-table td { vertical-align: middle; border-color: #efe9f3; }
+.registration-results .shared-table tbody tr:hover { background: #fcfaff; }
+.registration-results .shared-table td[data-label="选择"] input { appearance: auto; accent-color: var(--accent); }
+.registration-device { display: grid; align-items: start; min-width: 0; gap: 3px; }
+.registration-device > :is(a, .shared-atomic) { color: var(--accent); font-weight: 650; }
+.registration-device > :is(a, .shared-atomic), .registration-device .shared-atomic { min-width: 0; max-width: 100%; }
+.registration-device > code, .registration-device > small, .registration-device > .registration-clamp[title] { color: var(--muted); }
+.registration-device .registration-clamp { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.registration-results td time { display: grid; gap: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.registration-results td time small { color: var(--muted); }
+.registration-results > .shared-pagination { border-top: 1px solid #eee8f4; }
+
+.registration-dialog-body { display: grid; gap: 12px; padding: 16px var(--en-fast-inset); color: var(--ink); }
+.registration-dialog-body > p { margin: 0; overflow-wrap: anywhere; }
+.registration-dialog .registration-facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 10px 14px; margin: 0; padding: 0;
+}
+.registration-dialog .registration-facts > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0; }
+.registration-dialog .registration-facts > div > :is(dt, dd) { margin: 0; overflow-wrap: anywhere; }
+.registration-dialog .registration-facts dt, .registration-organization > div > span { color: var(--muted); font-size: 11px; }
+.registration-dialog .registration-facts dd { font-size: 13px; font-weight: 650; }
+.registration-organization {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+  padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #f8f5fb;
+}
+.registration-organization > div { min-width: 0; display: grid; gap: 3px; }
+.registration-organization strong { overflow-wrap: anywhere; }
+.registration-decision-devices {
+  margin: 0; padding: 8px 10px; border: 1px solid #eddabb; border-radius: 8px; list-style: none;
+  color: #6c4a17; background: #fcf6ec; font-size: 12px; overflow-wrap: anywhere;
+}
+.registration-dialog .shared-picker-field > textarea { resize: vertical; }
+
+@container registration-results (min-width: 681px) {
+  .registration-results .shared-table th:nth-child(1) { width: 44px; }
+  .registration-results .shared-table th:nth-child(2) { width: 18%; }
+  .registration-results .shared-table th:nth-child(4) { width: 65px; }
+  .registration-results .shared-table th:nth-child(5) { width: 120px; }
+  .registration-results .shared-table th:nth-child(6) { width: 79px; }
+  .registration-results .shared-table th:nth-child(7) { width: 75px; }
+  .registration-results .shared-table th:nth-child(8) { width: 83px; }
+}
+@container registration-results (max-width: 680px) {
+  .registration-results .shared-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .registration-results .shared-table :is(table, tbody, tr) { display: block; }
+  .registration-results .shared-table tr { border: 1px solid #ede7f1; border-radius: 8px; margin-block: 6px; }
+  .registration-results .shared-table td { display: grid; grid-template-columns: minmax(4rem, 25%) minmax(0, 1fr); gap: 6px; padding: 6px 8px; }
+  .registration-results .shared-table td:last-child { border: 0; }
+  .registration-results .shared-table td::before { content: attr(data-label); color: var(--muted); font-weight: 650; }
+  .registration-results .shared-table td > * { justify-self: start; max-width: 100%; }
+}
+@media (max-width: 767px) {
+  .registration-statuses { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .registration-status { padding: 9px; }
+  .registration-results { padding: 12px; }
+  .registration-query { flex-basis: 100%; }
+}

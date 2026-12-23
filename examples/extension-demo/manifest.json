@@ -1,0 +1,10 @@
+{
+  "id": "x-device-stats",
+  "label": "设备统计报表",
+  "permission": "x-device-stats.read",
+  "dependencies": [
+    "unified",
+    "device.read"
+  ],
+  "experimental": true
+}

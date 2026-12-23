@@ -1,0 +1,115 @@
+.dd-file-pane {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.dd-file-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.dd-file-notice svg { flex: none; margin-top: 2px; }
+.dd-file-notice p, .dd-file-source .dd-file-muted { margin: 0; }
+.dd-file-source, .dd-file-records { gap: 12px; }
+.dd-file-source .shared-notice a { margin-inline-start: 4px; }
+.dd-file-source .shared-notice a, .dd-file-records header a { color: var(--accent); font-size: 13px; font-weight: 650; }
+.dd-file-dirs, .dd-file-tools, .dd-file-select-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dd-file-tools, .dd-file-select-summary { justify-content: space-between; }
+.dd-file-tools code { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.dd-file-select-summary { padding-top: 9px; border-top: 1px solid var(--line); }
+.dd-file-tools input, .dd-file-cause textarea {
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+.dd-file-tools input { flex: 0 1 230px; font-size: 13px; }
+.dd-file-tools input::placeholder, .dd-file-cause textarea::placeholder { color: var(--muted); }
+.dd-file-check input, .dd-file-source table input { accent-color: var(--accent); }
+.dd-file-source table input[type="checkbox"], .dd-file-check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  vertical-align: middle;
+}
+.dd-file-pane .dd-file-button, .dd-file-dialog .dd-file-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dd-file-pane .dd-file-button[aria-pressed="true"] {
+  background: #eee6f8;
+  border-color: #decbed;
+  color: var(--accent);
+}
+.dd-file-pane .dd-file-button:hover:not(:disabled), .dd-file-dialog .dd-file-button:hover { background: #f6f1fb; }
+.dd-file-pane .dd-file-button-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.dd-file-pane .dd-file-button-primary:hover:not(:disabled) { background: #563092; }
+.dd-file-pane .dd-file-button:disabled { cursor: default; opacity: .55; }
+.dd-file-pane :is(.dd-file-policies, .dd-file-dirs) .dd-file-button {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.dd-file-muted, .dd-file-error { font-size: 12px; }
+.dd-file-muted { color: var(--muted); }
+.dd-file-error { margin: 0; color: #a4223b; font-weight: 650; }
+.dd-file-policies, .dd-file-entries { min-width: 0; }
+.dd-file-entries td[data-label="文件名"] { overflow-wrap: anywhere; }
+.dd-file-dialog .shared-overlay-content, .dd-file-dialog form { display: grid; gap: 13px; }
+.dd-file-summary {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #f8f3fb;
+  overflow-wrap: anywhere;
+}
+.dd-file-summary :is(span, code) { color: var(--muted); }
+.dd-file-confirm-list li { justify-content: space-between; }
+.dd-file-confirm-list code { color: var(--muted); }
+.dd-file-check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.dd-file-cause { display: grid; gap: 6px; font-size: 13px; }
+.dd-file-cause textarea { resize: vertical; }
+.dd-file-cause textarea[aria-invalid="true"] { border-color: #a4223b; }
+@media (min-width: 641px) {
+  .terminal-pull-card.dd-file-source .dd-file-policies .shared-table th:nth-child(1) { width: 46%; }
+  .terminal-pull-card.dd-file-source .dd-file-policies .shared-table th:nth-child(2) { width: 26%; }
+  .terminal-pull-card.dd-file-source .dd-file-policies .shared-table th:nth-child(3) { width: 28%; }
+  .terminal-pull-card.dd-file-source .dd-file-entries .shared-table th:nth-child(1) { width: 8%; }
+  .terminal-pull-card.dd-file-source .dd-file-entries .shared-table th:nth-child(2) { width: 52%; }
+  .terminal-pull-card.dd-file-source .dd-file-entries .shared-table th:nth-child(3) { width: 15%; }
+  .terminal-pull-card.dd-file-source .dd-file-entries .shared-table th:nth-child(4) { width: 25%; }
+  .terminal-pull-card.dd-file-records .shared-table th:nth-child(1) { width: auto; }
+  .terminal-pull-card.dd-file-records .shared-table th:nth-child(2) { width: 14%; }
+  .terminal-pull-card.dd-file-records .shared-table th:nth-child(3) { width: 15%; }
+  .terminal-pull-card.dd-file-records .shared-table th:nth-child(4) { width: 18%; }
+  .terminal-pull-card.dd-file-records .shared-table th:nth-child(5) { width: 14%; }
+  .terminal-pull-card.dd-file-records .shared-table th:nth-child(6) { width: 120px; }
+}
+@media (max-width: 640px) {
+  .dd-file-tools input { flex-basis: 100%; }
+}

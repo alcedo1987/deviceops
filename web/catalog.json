@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deviceops:jarvis.readonly.v1",
+  "catalogId": "deviceops:jarvis.readonly.v1",
+  "protocolVersion": "1.0",
+  "title": "DeviceOps Jarvis read-only catalog",
+  "components": {
+    "RecoveryStack": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "RecoveryStack"
+        },
+        "children": {
+          "const": [
+            "timeline",
+            "proposal",
+            "evidence"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ],
+      "allowedParents": [
+        "Surface"
+      ],
+      "allowedChildren": [
+        "RecoveryTimeline",
+        "ProposalSummary",
+        "EvidenceTable"
+      ]
+    },
+    "RecoveryTimeline": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "RecoveryTimeline"
+        },
+        "items": {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "const": "/phases"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ],
+      "allowedParents": [
+        "RecoveryStack"
+      ]
+    },
+    "ProposalSummary": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "ProposalSummary"
+        },
+        "summary": {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "const": "/summary"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component",
+        "summary"
+      ],
+      "allowedParents": [
+        "RecoveryStack"
+      ]
+    },
+    "EvidenceTable": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "EvidenceTable"
+        },
+        "rows": {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "const": "/evidence"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component",
+        "rows"
+      ],
+      "allowedParents": [
+        "RecoveryStack"
+      ]
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/RecoveryStack"
+        },
+        {
+          "$ref": "#/components/RecoveryTimeline"
+        },
+        {
+          "$ref": "#/components/ProposalSummary"
+        },
+        {
+          "$ref": "#/components/EvidenceTable"
+        }
+      ]
+    },
+    "anyFunction": false
+  }
+}

@@ -1,0 +1,10 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7fb;color:#152d40;font:16px/1.65 system-ui,sans-serif}
+main{max-width:31rem;margin:12vh auto;padding:2rem;background:#fff;border:1px solid #dae3ec;border-radius:16px;box-shadow:0 8px 25px #2236500a}
+header{font-weight:650;color:#11596c}
+h1{font-size:1.5rem}
+a{color:#005da5}
+button{font:inherit;border:none;border-radius:8px;background:#005a87;color:white;padding:.65rem 1.2rem;cursor:pointer}
+button:disabled{opacity:.55}
+[role=status]{color:#8d3714}
+@media(max-width:540px){main{margin:8vh 16px;padding:1.5rem}}

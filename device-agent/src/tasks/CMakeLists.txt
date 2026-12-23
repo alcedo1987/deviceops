@@ -1,0 +1,47 @@
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_device_agent_protobuf()
+else()
+    find_package(protobuf CONFIG REQUIRED)
+endif()
+find_package(gRPC CONFIG REQUIRED)
+if(ANDROID)
+    if(NOT EXISTS "${DEVICE_TASKS_HOST_PROTOC}" OR NOT EXISTS "${DEVICE_TASKS_HOST_GRPC_PLUGIN}")
+        message(FATAL_ERROR "Android protected recovery requires pinned host protoc and grpc_cpp_plugin")
+    endif()
+    set(tasks_protoc "${DEVICE_TASKS_HOST_PROTOC}")
+    set(tasks_proto_dependencies "${DEVICE_TASKS_HOST_PROTOC}" "${DEVICE_TASKS_HOST_GRPC_PLUGIN}")
+    set(tasks_crypto "${GRPC_ANDROID_INSTALL_DIR}/lib/libcrypto.a")
+else()
+    find_package(OpenSSL REQUIRED)
+    set(tasks_protoc protobuf::protoc)
+    set(tasks_proto_dependencies protobuf::protoc gRPC::grpc_cpp_plugin)
+    set(tasks_crypto OpenSSL::Crypto)
+endif()
+set(tasks_root "${DEVICEOPS_PROTO_ROOT}")
+set(tasks_path terminal_agent/tasks/v1/tasks)
+set(tasks_generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY "${tasks_generated}")
+set(tasks_grpc_plugin "$<TARGET_FILE:gRPC::grpc_cpp_plugin>")
+if(DEVICE_TASKS_HOST_GRPC_PLUGIN)
+    set(tasks_grpc_plugin "${DEVICE_TASKS_HOST_GRPC_PLUGIN}")
+endif()
+add_custom_command(
+    OUTPUT "${tasks_generated}/${tasks_path}.pb.cc" "${tasks_generated}/${tasks_path}.pb.h"
+           "${tasks_generated}/${tasks_path}.grpc.pb.cc" "${tasks_generated}/${tasks_path}.grpc.pb.h"
+    COMMAND ${tasks_protoc} -I "${tasks_root}" --cpp_out "${tasks_generated}"
+            --grpc_out "${tasks_generated}" "--plugin=protoc-gen-grpc=${tasks_grpc_plugin}"
+            "${tasks_root}/${tasks_path}.proto"
+    DEPENDS "${tasks_root}/${tasks_path}.proto" ${tasks_proto_dependencies} VERBATIM)
+add_library(device_task_journal journal.cc transport.cc "${tasks_generated}/${tasks_path}.pb.cc"
+            "${tasks_generated}/${tasks_path}.grpc.pb.cc")
+target_include_directories(device_task_journal PUBLIC "${tasks_generated}" "${CMAKE_CURRENT_LIST_DIR}/..")
+target_compile_features(device_task_journal PUBLIC cxx_std_17)
+set_target_properties(device_task_journal PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(device_task_journal PUBLIC protobuf::libprotobuf gRPC::grpc++ "${tasks_crypto}")
+
+if(APPLE AND BUILD_TESTING)
+    add_executable(device_task_f07_prelaunch_test ../../tests/tasks/f07_prelaunch_test.cc)
+    target_link_libraries(device_task_f07_prelaunch_test PRIVATE device_task_journal OpenSSL::SSL)
+    add_test(NAME device_task_f07_prelaunch_test COMMAND device_task_f07_prelaunch_test --self)
+    set_tests_properties(device_task_f07_prelaunch_test PROPERTIES TIMEOUT 15)
+endif()

@@ -1,0 +1,43 @@
+# Local operator and development data
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+local.properties
+.gradle/
+node_modules/
+__pycache__/
+*.pyc
+*.log
+
+# Local coordination, indexes and private snapshots
+.ai/
+.agents/
+.claude/
+.codex/
+.zcode/
+.codegraph/
+.gitnexus/
+/.exports/
+.private-archives/
+.private-migrations/
+.worktrees/
+memorygateway-backups/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+
+# Build environments kept outside this snapshot
+/device-agent/android/grpc-android-prebuilt/
+/device-agent/android/libtorrent-android-prebuilt/
+/device-agent/build-*/
+/device-agent/test_config*.json

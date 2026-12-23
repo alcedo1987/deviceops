@@ -1,0 +1,7 @@
+{
+  "guacamoleVersion": "1.5.5",
+  "name": "DeviceOps remote desktop controls",
+  "namespace": "deviceops-android-nav",
+  "js": ["android-nav.js", "console-return.js"],
+  "css": ["android-nav.css", "console-return.css"]
+}

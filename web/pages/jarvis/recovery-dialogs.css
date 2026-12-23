@@ -1,0 +1,145 @@
+.shared-overlay.recovery-dialog[open] {
+  --recovery-dialog-inset: 17px;
+  display: flex;
+  flex-direction: column;
+  width: min(510px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.shared-overlay.recovery-dialog--wide[open] { width: min(690px, calc(100% - 32px)); }
+.recovery-dialog > .shared-overlay-heading { flex: none; padding: 14px var(--recovery-dialog-inset); }
+.recovery-dialog .shared-overlay-heading h2 { font-size: 16px; }
+.recovery-dialog .shared-overlay-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+
+.recovery-dialog > .shared-overlay-content,
+.recovery-dialog-form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+.recovery-dialog-body {
+  min-width: 0;
+  min-height: 0;
+  padding: 16px var(--recovery-dialog-inset);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.recovery-dialog-fields {
+  display: grid;
+  gap: 11px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.recovery-dialog-field { display: grid; gap: 5px; min-width: 0; color: var(--ink); font-size: 13px; font-weight: 650; }
+.recovery-dialog-field :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 35px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+.recovery-dialog-field textarea { resize: vertical; }
+.recovery-dialog-field .round-select { font-weight: 400; }
+.recovery-dialog .shared-device-choices { max-height: min(24dvh, 194px); }
+.recovery-dialog-notice, .recovery-dialog-review-meta {
+  margin: 0;
+  padding: 9px 10px;
+  border: 1px solid #e9dff3;
+  border-radius: 9px;
+  background: #f7f3fb;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.recovery-dialog-review-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.recovery-dialog-review-meta div { display: flex; align-items: baseline; flex-wrap: wrap; min-width: 0; gap: 2px 7px; }
+.recovery-dialog-review-meta dt { color: var(--muted); }
+.recovery-dialog-review-meta dd { min-width: 0; margin: 0; }
+.recovery-dialog-review-meta time { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.recovery-dialog-confirm { display: flex; align-items: flex-start; gap: 7px; min-width: 0; font-size: 12px; font-weight: 650; }
+.recovery-dialog-confirm input { flex: none; margin: 3px 0 0; accent-color: var(--accent); }
+.recovery-dialog-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-block-start: 10px; }
+
+.recovery-dialog-warning, .recovery-dialog-health { display: flex; align-items: flex-start; gap: 8px; }
+.recovery-dialog-warning { color: #8b3b28; border-color: #f0dbce; background: #fff6ef; }
+.recovery-dialog-warning p, .recovery-dialog-health p { margin: 0; }
+.recovery-dialog-warning svg, .recovery-dialog-health svg { flex: none; margin-top: 1px; }
+.recovery-dialog-health svg { color: var(--accent); }
+
+.recovery-dialog .signed-check { font-size: 12px; font-weight: 650; }
+.recovery-dialog .signed-digest { padding: 8px 10px; border: 1px solid #eadff2; border-radius: 8px; background: #faf7fd; color: #513573; }
+.recovery-dialog .signed-views [role="tablist"] {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid #efe6f4;
+  border-radius: 8px;
+  background: #f5f0fa;
+}
+
+.recovery-dialog .signed-views [role="tab"] { min-height: 27px; padding: 3px 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; font-size: 12px; }
+.recovery-dialog .signed-views [role="tab"][aria-selected="true"] { color: var(--accent); border-color: #ebe2f3; background: #fff; font-weight: 650; }
+.recovery-dialog .signed-content { max-height: min(36dvh, 245px); padding: 9px 11px; border-radius: 8px; background: #302740; color: #efe8fb; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.recovery-dialog .signed-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.recovery-dialog .signed-form > :not(.signed-source) { grid-column: 1 / -1; }
+.recovery-dialog .signed-source { border-color: var(--line); border-radius: 8px; font-size: 12px; }
+.recovery-dialog .signed-source legend { font-size: 13px; font-weight: 650; }
+.recovery-dialog .signed-source [type="file"]::file-selector-button { padding: 4px 6px; border: 1px solid #e4d5ee; border-radius: 6px; color: var(--accent); background: #f6effb; }
+.recovery-dialog .signed-source textarea { font-family: ui-monospace, monospace; resize: vertical; }
+
+.recovery-dialog-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  padding: 12px var(--recovery-dialog-inset);
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+
+.recovery-dialog-button {
+  min-height: 34px;
+  padding: 6px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.recovery-dialog-button:hover:not(:disabled) { border-color: #d6c7e6; background: #f6f1fb; }
+.recovery-dialog-button.recovery-dialog-primary { color: #fff; border-color: var(--accent); background: var(--accent); }
+.recovery-dialog-button.recovery-dialog-primary:hover:not(:disabled) { border-color: #563092; background: #563092; }
+.recovery-dialog-button.recovery-dialog-danger { color: #fff; border-color: #a52b43; background: #a52b43; }
+.recovery-dialog-button.recovery-dialog-danger:hover:not(:disabled) { border-color: #8e2339; background: #8e2339; }
+.recovery-dialog-button:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 767px) {
+  .shared-overlay.recovery-dialog[open] { --recovery-dialog-inset: 11px; width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+  .recovery-dialog > .shared-overlay-heading, .recovery-dialog-body, .recovery-dialog-footer { padding-block: 11px; }
+}
+
+@media (max-width: 540px) {
+  .recovery-dialog .signed-form { grid-template-columns: minmax(0, 1fr); }
+}

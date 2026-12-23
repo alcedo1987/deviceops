@@ -1,0 +1,230 @@
+.dd-history {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dd-history-alerts {
+  scroll-margin-top: 64px;
+}
+
+.dd-history-heading {
+  justify-content: space-between;
+}
+
+.dd-history-panel .dd-history-heading h2 {
+  font-size: 17px;
+}
+
+.dd-history-panel .dd-phase {
+  padding: 3px 8px;
+  background: #f5eefb;
+  color: var(--accent, #6942af);
+  font-weight: 600;
+}
+
+.dd-history-stack {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dd-history-stack strong, .dd-history-stack small {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dd-history-stack small, .dd-release-attendance {
+  color: var(--muted, #6b5f79);
+  font-size: 12px;
+}
+
+.dd-history-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-history-link {
+  color: var(--accent, #6942af);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.dd-history-link:hover, .dd-history-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.dd-release-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dd-release-panel .dd-phase {
+  border-color: #d9e4ff;
+  border-radius: 5px;
+  padding: 2px 7px;
+  background: #f3f7ff;
+  color: #3d5d9b;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.dd-release-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto max-content;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 2px;
+  font-size: 13px;
+}
+
+.dd-release-row + .dd-release-row {
+  border-top: 1px solid #f0eaf5;
+}
+
+.dd-release-main {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dd-release-main strong {
+  max-width: 100%;
+  font-size: 13px;
+}
+
+.dd-release-panel .dd-release-context {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--muted, #6b5f79);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.dd-release-panel .dd-release-context:hover, .dd-release-panel .dd-release-context:focus-visible {
+  color: var(--accent, #6942af);
+}
+
+.dd-release-status, .dd-release-attendance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.dd-release-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 99px;
+  padding: 2px 7px;
+  color: #665c72;
+  background: #f1edf4;
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.42;
+  white-space: nowrap;
+}
+
+.dd-release-badge::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border-radius: 100%;
+  background: currentColor;
+}
+
+.dd-release-badge--info { color: #285fa6; background: #eaf2ff; }
+.dd-release-badge--success { color: #117247; background: #e6f7ee; }
+.dd-release-badge--warning { color: #8d4f07; background: #fff1dc; }
+.dd-release-badge--danger { color: #a92740; background: #ffeaf0; }
+
+.dd-release-attendance {
+  flex-basis: 100%;
+}
+
+.dd-release-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.dd-release-action:hover {
+  background: #f6f1fb;
+  text-decoration: none;
+}
+
+.dd-release-empty {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 26px 12px;
+  text-align: center;
+  color: var(--muted, #6b5f79);
+}
+
+.dd-history-filters summary {
+  width: fit-content;
+  color: var(--accent, #6942af);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dd-history-filters form {
+  margin-top: 10px;
+}
+
+.dd-history-panel .shared-table th {
+  background: #f5f1f8;
+  color: var(--muted, #6b5f79);
+  font-weight: 650;
+}
+
+.dd-history-panel .shared-table :is(th, td) {
+  padding: 10px 12px;
+}
+
+.dd-history-panel .shared-table th:first-child {
+  border-start-start-radius: 8px;
+}
+
+.dd-history-panel .shared-table th:last-child {
+  border-start-end-radius: 8px;
+}
+
+.dd-history-logs .shared-table th:first-child, .dd-history-alerts .shared-table th:first-child {
+  width: 24%;
+}
+
+.dd-history-logs .shared-table th:nth-child(2), .dd-history-alerts .shared-table th:nth-child(2) {
+  width: 12%;
+}
+
+.dd-history-alerts .shared-table th:last-child {
+  width: 17%;
+}
+
+@media (max-width: 640px) {
+  .dd-release-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dd-release-status {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

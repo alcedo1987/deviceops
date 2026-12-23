@@ -1,0 +1,10 @@
+{
+  "ed25519PublicKeyDer": "302a300506032b6570032100f3da903145e45ef6acd2bd2cfc02cd1060a88900f1ba89aaa87db585bb63af55",
+  "keyId": "wp1-public-fixture",
+  "schema": "deviceops.p5.wp1.offline-trust.v1",
+  "scope": {
+    "environment": "offline",
+    "tenant": "synthetic",
+    "track": "candidate"
+  }
+}

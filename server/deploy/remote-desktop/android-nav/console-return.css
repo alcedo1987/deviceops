@@ -1,0 +1,32 @@
+.deviceops-console-return {
+    position: fixed;
+    inset-block-start: 12px;
+    inset-inline-end: 12px;
+    z-index: 10;
+    max-width: calc(100vw - 24px);
+    padding: 6px;
+    border: 1px solid #6b7582;
+    border-radius: 8px;
+    background: #202733;
+    color: #fff;
+}
+
+.deviceops-console-return button {
+    margin: 0;
+    min-height: 36px;
+    padding: 6px 12px;
+    border: 1px solid #6b7582;
+    border-radius: 5px;
+    background: #384456;
+    color: #fff;
+    cursor: pointer;
+}
+
+.deviceops-console-return button:focus-visible {
+    outline: 2px solid #a9d1ff;
+    outline-offset: 2px;
+}
+
+.deviceops-console-return p {
+    margin: 6px 4px 0;
+}

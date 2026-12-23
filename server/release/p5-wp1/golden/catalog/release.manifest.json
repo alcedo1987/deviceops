@@ -1,0 +1,60 @@
+{
+  "artifacts": [
+    {
+      "abi": "synthetic",
+      "capabilities": [],
+      "closure": {
+        "byteCount": 44,
+        "path": "objects/sha256/7b5d842b4c2e8d3c6afef4f540e9bb182539952f084a3f4acdf08a4874b909c7",
+        "sha256": "7b5d842b4c2e8d3c6afef4f540e9bb182539952f084a3f4acdf08a4874b909c7"
+      },
+      "kind": "agent",
+      "minBuild": "synthetic",
+      "nativeSignature": "not-issued",
+      "payload": {
+        "byteCount": 49,
+        "path": "objects/sha256/22f12c8b41abf3b211b6c816aad075136dec50d072efbb1801ddd1d8c2951401",
+        "sha256": "22f12c8b41abf3b211b6c816aad075136dec50d072efbb1801ddd1d8c2951401"
+      },
+      "profile": "windows-x64",
+      "provenance": {
+        "byteCount": 51,
+        "path": "objects/sha256/44c76694ab2da7bbbdd9338aba4bdef1e3580ae643c5182ce84148371fbb3aaf",
+        "sha256": "44c76694ab2da7bbbdd9338aba4bdef1e3580ae643c5182ce84148371fbb3aaf"
+      },
+      "sbom": {
+        "byteCount": 138,
+        "path": "objects/sha256/5cd1007be93f2c6a3a02ef1cbf79b93b4da1a0b1d446d2ee975ab4ce0e2f43eb",
+        "sha256": "5cd1007be93f2c6a3a02ef1cbf79b93b4da1a0b1d446d2ee975ab4ce0e2f43eb"
+      },
+      "version": "0.0.0-fixture"
+    }
+  ],
+  "evidenceIndex": {
+    "byteCount": 45,
+    "path": "objects/sha256/ce91d004619be1036c86323483f468893ecf624976064364f093d254e7c4ce8d",
+    "sha256": "ce91d004619be1036c86323483f468893ecf624976064364f093d254e7c4ce8d"
+  },
+  "expiresAt": 1800000060,
+  "keyId": "wp1-public-fixture",
+  "notBefore": 1799999940,
+  "pairLock": {
+    "byteCount": 1129,
+    "path": "pair.lock.json",
+    "sha256": "59bc69610c0cadcd1c9df126f62e147e35666e90df14aed2862d15d13f9f23ba"
+  },
+  "releaseId": "wp1-synthetic",
+  "revision": 1,
+  "schema": "deviceops.p5.wp1.release-manifest.v1",
+  "scope": {
+    "environment": "offline",
+    "tenant": "synthetic",
+    "track": "candidate"
+  },
+  "sequence": 2,
+  "supportMatrix": {
+    "byteCount": 605,
+    "path": "support-matrix.json",
+    "sha256": "ddaaf459a59b7f7050b8a54157a19ce78a9d46b30d0b59e05d60a6fd8c7f245c"
+  }
+}

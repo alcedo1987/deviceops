@@ -1,0 +1,62 @@
+{
+  "descriptor": {
+    "protocVersion": "libprotoc 36.2",
+    "sha256": "a4e629dae8efb9d387a7248df748d7cfd48ac203d28c3fb5bf05d7196399c190"
+  },
+  "generatedSha256": {
+    "backend": {
+      "gen/terminal_agent/diagnostics/v1/diagnostics.pb.go": "452f87c05e8878c57d9ef2d623f245fd626f5ab8785459ff7fee1d238e1ff654",
+      "gen/terminal_agent/diagnostics/v1/diagnostics_grpc.pb.go": "12275a2a0f4fbb61406f47a85abed09e02274ff7d6837a40245dfedabfe622ea",
+      "gen/terminal_agent/download/v1/download.pb.go": "acd7f5666fa8606ca732448581a90613ea2dfd12407035c50e7aecacef1fc024",
+      "gen/terminal_agent/download/v1/download_grpc.pb.go": "bc12b13c432d45cfb4f74a17eaab13f8590d1b3e63db0f6d69245a00bc909b22",
+      "gen/terminal_agent/tasks/v1/tasks.pb.go": "b9b45bd8a18ebc716cb3d3d682a1e8dba6886bff3017a95322f8e0974f68fba5",
+      "gen/terminal_agent/tasks/v1/tasks_grpc.pb.go": "fc7fc045ab8725653435286ea01d19139ccc1e5b0dd95dd9c0ef2eaac0650089",
+      "gen/terminal_agent/v1/device.pb.go": "acae4c614361c4f120cd5bb5194bbd61e7419d2b0176b8f8e971227f0fc44a0d",
+      "gen/terminal_agent/v1/service.pb.go": "d008f3191471c726d497814784141221fda561cd244086b41baea9daa8f81717",
+      "gen/terminal_agent/v1/service_grpc.pb.go": "b48706ae4b383326753a09a472e31be18d41528737de59bfd68e8709b747cbde",
+      "protectedproto/terminal_agent/protected/v1/protected.pb.go": "5aaa68588924ff41b5646d4fc589e2431bfce24c68fbc6552ae3ee4cdd97a368",
+      "protectedproto/terminal_agent/protected/v1/protected_grpc.pb.go": "8871afca30f7f1dd9effdd6a33c878878be5ae1bcfc97f478b994c05c2d10de9"
+    },
+    "client": {
+      "gen-android/terminal_agent/protected/v1/protected.grpc.pb.cc": "970465a72d8d7f9946aea9885eac71c0bd7ade19fa525a11bbc5925168bf676d",
+      "gen-android/terminal_agent/protected/v1/protected.grpc.pb.h": "e104d1e2a63383aed60f25d2f1e97426f321781aa237f6d261fcf8a5c2bd72e1",
+      "gen-android/terminal_agent/protected/v1/protected.pb.cc": "d1c7003e65dabc5639e6cd9df1ef7ee076b16eefb323d523c150984e61d02005",
+      "gen-android/terminal_agent/protected/v1/protected.pb.h": "214df93c062c311d2e7c323b3713b7a1c70f333418a36dcc85cdc71d0822293e",
+      "gen-android/terminal_agent/v1/device.grpc.pb.cc": "355dcfa1c1220a14336d25e5ea27a2272a16aa8f8613120e0e5f66c5fdc73291",
+      "gen-android/terminal_agent/v1/device.grpc.pb.h": "bbb9056d7d4f344a97d227e7e429fc38d31f4ff2877fb9070f198d961ef1356f",
+      "gen-android/terminal_agent/v1/device.pb.cc": "0d10f52b77d8c55eca40f3e4c6e847ca58917abcf00305f9d47f797610b22960",
+      "gen-android/terminal_agent/v1/device.pb.h": "4cf04b773c68ef43d65370a94f56e515852d0883eb77e0bf3cdfb203e762f935",
+      "gen-android/terminal_agent/v1/service.grpc.pb.cc": "bebc181e267682b36ffac8b41573653c5f59a3d87bea97c32491b957550ad6c0",
+      "gen-android/terminal_agent/v1/service.grpc.pb.h": "41d19e7ed941b0220f1774f35d34a67c6a8e102374bd42fc08b2978b54a91b98",
+      "gen-android/terminal_agent/v1/service.pb.cc": "3e6efb47a93798ab26f90d073abe636c9cc068872721860ad1ce7bc79cadcac6",
+      "gen-android/terminal_agent/v1/service.pb.h": "534b998aa42a8bfcdcd7487c9b550dec8c775b6834d3405e45d5fe3361043ab0",
+      "gen-desktop/terminal_agent/download/v1/download.grpc.pb.cc": "d2d35df4dd6a977aa565886a24b9fc1a0979edc11787de84081a5ef19ded9188",
+      "gen-desktop/terminal_agent/download/v1/download.grpc.pb.h": "4d4d58624071fc7b68215e2c6fab24f37b5912f1fc5f2ee38c2c01fcdf9c1aee",
+      "gen-desktop/terminal_agent/download/v1/download.pb.cc": "7b91678bf39725f72e191d0006fbde98d50c071fc38cb5914f2bcc017c3e6d79",
+      "gen-desktop/terminal_agent/download/v1/download.pb.h": "5c8d89a0081471983329a83088487f340bc44a029b28126280ffd83a20c69a69",
+      "gen-desktop/terminal_agent/protected/v1/protected.grpc.pb.cc": "970465a72d8d7f9946aea9885eac71c0bd7ade19fa525a11bbc5925168bf676d",
+      "gen-desktop/terminal_agent/protected/v1/protected.grpc.pb.h": "e104d1e2a63383aed60f25d2f1e97426f321781aa237f6d261fcf8a5c2bd72e1",
+      "gen-desktop/terminal_agent/protected/v1/protected.pb.cc": "edf74648320fbe3121cf97dc82cfad8ca8398c8c967b0e262f55681c93e2c614",
+      "gen-desktop/terminal_agent/protected/v1/protected.pb.h": "c7e739b6c3f327dfa40beeccfb5c3ec84c43d93cbc84ea3c6a02b520f49af663",
+      "gen-desktop/terminal_agent/v1/device.grpc.pb.cc": "355dcfa1c1220a14336d25e5ea27a2272a16aa8f8613120e0e5f66c5fdc73291",
+      "gen-desktop/terminal_agent/v1/device.grpc.pb.h": "bbb9056d7d4f344a97d227e7e429fc38d31f4ff2877fb9070f198d961ef1356f",
+      "gen-desktop/terminal_agent/v1/device.pb.cc": "ad312eaeaa2aa0c8150cfa9b549b0d1d3d88a87a93382c9cb4ac11cde0ae1a98",
+      "gen-desktop/terminal_agent/v1/device.pb.h": "7b717ea4caa651508b9729b4cfee517ae9fa0340b26e68a62ed851c6c922a852",
+      "gen-desktop/terminal_agent/v1/service.grpc.pb.cc": "bebc181e267682b36ffac8b41573653c5f59a3d87bea97c32491b957550ad6c0",
+      "gen-desktop/terminal_agent/v1/service.grpc.pb.h": "41d19e7ed941b0220f1774f35d34a67c6a8e102374bd42fc08b2978b54a91b98",
+      "gen-desktop/terminal_agent/v1/service.pb.cc": "4fe28d5788d998ccab2af0df2ba2ad5b6dada1a7296844e9e8ba1657d72f80fa",
+      "gen-desktop/terminal_agent/v1/service.pb.h": "6a1cf36fc374c689118bff2ae9f0394df300a97ff1cd27a4206e3c32126ecda6",
+      "protectedproto/terminal_agent/protected/v1/protected.pb.go": "5aaa68588924ff41b5646d4fc589e2431bfce24c68fbc6552ae3ee4cdd97a368",
+      "protectedproto/terminal_agent/protected/v1/protected_grpc.pb.go": "8871afca30f7f1dd9effdd6a33c878878be5ae1bcfc97f478b994c05c2d10de9"
+    }
+  },
+  "protoSha256": {
+    "terminal_agent/diagnostics/v1/diagnostics.proto": "4f3bf6af887b193e5aa48fba2623d7af1c808ac874aaebc607646d2d49287422",
+    "terminal_agent/download/v1/download.proto": "2825d55c752bcb9278749e7633cf885c3333ce90336a33395a824f9213f4f4a8",
+    "terminal_agent/protected/v1/protected.proto": "877baca514ffec5ee95881bbed9223367beb90820816f40a04c94f1014514d5e",
+    "terminal_agent/tasks/v1/tasks.proto": "8f37e0ac0445de42da8e6e5f24ef7b441f9dfaad45b71de4bb2c69632753217e",
+    "terminal_agent/v1/device.proto": "d86c3843e0022cbfc036356c8419a1c38b32a226a723ade1f24661d614f1c336",
+    "terminal_agent/v1/service.proto": "2c11eeae47efd68f3b4afdb00fe8f4acfa7daf7b53b22e0778c822d65c764626"
+  },
+  "schema": "deviceops.p5.wp1.proto-lock.v1"
+}

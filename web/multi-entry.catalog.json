@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deviceops:jarvis.multi-entry.readonly.v1",
+  "catalogId": "deviceops:jarvis.multi-entry.readonly.v1",
+  "protocolVersion": "1.0",
+  "components": {
+    "MultiEntryBoard": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "MultiEntryBoard"
+        },
+        "children": {
+          "const": [
+            "phases",
+            "sources",
+            "remote"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ],
+      "allowedParents": [
+        "Surface"
+      ]
+    },
+    "RecoveryPhases": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "RecoveryPhases"
+        },
+        "data": {
+          "const": {
+            "@path": "/phases"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "data"
+      ],
+      "allowedParents": [
+        "MultiEntryBoard"
+      ]
+    },
+    "EntryComparison": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "EntryComparison"
+        },
+        "data": {
+          "const": {
+            "@path": "/sources"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "data"
+      ],
+      "allowedParents": [
+        "MultiEntryBoard"
+      ]
+    },
+    "RemoteAvailability": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "RemoteAvailability"
+        },
+        "data": {
+          "const": {
+            "@path": "/remote"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "data"
+      ],
+      "allowedParents": [
+        "MultiEntryBoard"
+      ]
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/MultiEntryBoard"
+        },
+        {
+          "$ref": "#/components/RecoveryPhases"
+        },
+        {
+          "$ref": "#/components/EntryComparison"
+        },
+        {
+          "$ref": "#/components/RemoteAvailability"
+        }
+      ]
+    },
+    "anyFunction": false
+  }
+}

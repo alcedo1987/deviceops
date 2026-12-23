@@ -1,0 +1,154 @@
+.incidents-page {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: 14px;
+  color: var(--ink);
+}
+
+.incidents-page :is(h1, h2, p) { margin: 0; }
+.incidents-heading,
+.incidents-actions,
+.incident-queue > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.incidents-heading { align-items: flex-end; }
+.incidents-heading > div:first-child { min-width: 0; }
+.incidents-heading h1 { margin: 1px 0 4px; font-size: clamp(24px, 2.1vw, 32px); line-height: 1.2; }
+.incidents-heading p { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.incidents-heading .incidents-eyebrow { color: var(--accent); font-size: 11px; font-weight: 650; }
+.incidents-actions { justify-content: flex-end; }
+.incidents-actions .ops-quiet-button { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.incidents-phase, .incidents-count {
+  padding: 3px 7px;
+  border: 1px solid #ece0f6;
+  border-radius: 999px;
+  background: #f6f1fb;
+  color: #684c83;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.incidents-split {
+  display: grid;
+  grid-template-columns: minmax(265px, 356px) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.incident-queue {
+  position: sticky;
+  top: 66px;
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  max-height: calc(100dvh - 82px);
+  gap: 10px;
+  padding: 12px;
+}
+
+.incident-queue h2 { font-size: 14px; }
+.incident-queue-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, auto);
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.incident-search { position: relative; min-width: 0; }
+.incident-search button {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  width: 32px;
+  place-content: center;
+  border: 0;
+  border-radius: 7px 0 0 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.incident-search button:hover { color: var(--accent); }
+.incident-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 7px 5px 32px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+}
+
+.incident-queue-list { display: grid; gap: 6px; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.incident-queue-row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 5px;
+  padding: 9px 10px;
+  border: 1px solid #eee8f3;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.incident-queue-row:hover { border-color: #d8c7ec; background: #faf7fd; }
+.incident-queue-row[aria-pressed="true"] { border-color: #cdb8e8; background: #f6f0fc; box-shadow: inset 3px 0 #7c52c4; }
+.incident-queue-row strong { font-size: 13px; overflow-wrap: anywhere; }
+.incident-queue-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.incident-queue-meta code { max-width: 100%; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.incident-queue-meta time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.incident-queue-meta > span:first-child { overflow-wrap: anywhere; }
+.incident-detail-region { display: grid; gap: 12px; min-width: 0; }
+.incident-back { display: none; }
+.incident-empty {
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  gap: 7px;
+  min-height: 120px;
+  padding: 12px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  background: #fcfafd;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.incident-empty svg { color: #8b71a8; }
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .incidents-split { grid-template-columns: minmax(255px, 32%) minmax(0, 1fr); }
+}
+
+@media (max-width: 767px) {
+  .incidents-split { display: block; }
+  .incident-queue { position: static; max-height: none; }
+  .incident-detail-region, .incidents-split[data-has-selection] .incident-queue { display: none; }
+  .incidents-split[data-has-selection] .incident-detail-region { display: grid; }
+  .incident-back { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
+  .incidents-actions { justify-content: flex-start; }
+}

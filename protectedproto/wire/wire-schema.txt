@@ -1,0 +1,46 @@
+RS1-CANON-v1
+Scope: offline data codec and bounded synthetic in-memory gate; no real authority.
+Frame: ASCII RS1-CANON-v1 NUL, u32BE body bytes, body, SHA256(all preceding bytes).
+Maximum whole frame 65536 bytes. All TLV fields required once, exact ascending tags.
+TLV: u16BE tag,u32BE value length,value. No extensions or unknown opcodes in v1.
+1 version u64BE=1;2 contractRoot bytes32=SHA256(this exact schema file);3 kind u64BE;
+4 messageID raw printable ASCII nonspace max128;5 binding structured below;
+6 eventTick u64BE;7 fence u64BE nonzero;8 witnessStage u64BE;
+9 members u32BE count then repeated(u16BE memberID,u8 state);10 payload raw bytes max4096;
+11 reason UTF8 noncontrol max256. Unused values must be empty/zero as specified.
+Binding order: sourceProfile32,appProfile32,policyDigest32;
+LP strings Registry,Tenant,Device,PEK,Host,BrokerGeneration,Boot,Channel,Owner,Operation,
+Command,Realm,Enrollment,Issuer,Challenge;Attempt u64=1;
+Head LP StoreGeneration then u64 Version,AuthorityRevision,OwnerEpoch (all nonzero);
+LP ClockEpoch;Issued u64;Until u64 (0<Issued<Until);G32;LP OriginalIntent max8192;
+LP Definition max4096. LP=u32BE length then original bytes. IDs printable ASCII 0x21..0x7e,max128.
+Profiles and policy nonzero32. Definition and intent exact accepted S1 json.Marshal struct byte domain.
+Definition: Tenant,Device,PEK,Realm,Enrollment,Profile,Target,PolicyDigest,PlanRoot strings.
+Profile equals lowercase appProfile hex. Target nonempty ID, parent PlanRoot frozen.
+Intent: Operation,Definition(lowercase SHA256 definition),Root,EntryHead,Issued,Until.
+Every projected field must equal binding; G=SHA256 OriginalIntent. No capability is decoded.
+Kinds:1 Outbox,2 Inbox,3 Boundary,4 Observed,5 FormalClaim,6 Stop,7 Cut.
+Stages:0 None,1 Armed,2 Entered,3 Observed,4 ClaimedResult,5 Cut.
+Outbox:None,no members/payload/reason. Inbox:Armed,8 Pending,no payload/reason.
+Boundary:Entered,8 Pending,no payload/reason. Observed:Observed,8 valid members,
+BROKER_SOURCE Joined,nonempty payload,no reason. FormalClaim:ClaimedResult,8 Joined,
+nonempty payload,no reason. Stop:None,no members/payload,nonempty reason.
+Cut:Cut,no members/payload,nonempty reason. A claim of Joined is DATA ONLY, never actual join proof.
+Members sorted fixed IDs:1 S3_PREPARE,2 S3_DISPATCH,3 S3_TRANSPORT,4 PREPARE,
+5 HOST_DISPATCH,6 TRANSPORT_CALLBACK,7 BROKER_SOURCE,8 BROKER_HELPER.
+States:1 Pending,2 JoinedClaim,3 NeverCreatedClaim. EventTick must be within original [Issued,Until].
+Fixture: private shared core,one fixed binding,synthetic FIXTURE:: identity roots and local clock.
+HostPort Outbox/Stop;BrokerPort Inbox/Observed/FormalClaim/Cut;BrokerPort.Entry Boundary only.
+Each semantic slot once even under new messageID;accepted messageIDs bounded7;duplicates rejected.
+Normal budget covers Outbox/Inbox/Boundary (1..3);original observation/result/Stop/Cut reserved slots.
+Entry requires original Outbox+Inbox,valid local epoch/time,not stopped/cut/closed/quarantined.
+Gate tH/tB are LOCAL receiver order,not untrusted message tick;late accepted Boundary ticket may
+invoke private Fake Sink once after Stop/Cut or Until;lease is checked at Entry,not claimed instantaneous cancellation.
+Stop/Cut before Entry refuse new Entry. First local StopAt/CutAt and receiver sequence are sticky;
+equal local ticks are ordered by receiver sequence. Rejections consume no sequence or slot.
+Cut fence strictly increases floor;normal frames original fence only;first Stop/Cut immutable.
+Known clock rollback sticky quarantine;Restart invalidates ports/tickets,START_DISABLED/current UNKNOWN.
+Digest is not MAC/signature. Rehashed adversarial data can decode but never mints ports/tickets.
+No OS/network/DB/real sink,credential root,Host CAS/budget persistence,actual worker join or durable fence.
+Zero-length optional members/payload decode to nil (canonical IR normalization);nil and empty encode identically.
+Encode/Decode/Submit inputs must not be concurrently mutated during the call;returned/stored bytes are owned copies.

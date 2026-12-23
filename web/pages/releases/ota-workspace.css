@@ -1,0 +1,26 @@
+.rp-ota-root, .rp-ota-workspace, .rp-ota-workspace > .panel, .rp-ota-dialog form,
+.rp-ota-dialog fieldset, .rp-ota-preview, .rp-ota-facts {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.rp-ota-heading, .rp-ota-controls, .rp-ota-approvals li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rp-ota-heading { justify-content: space-between; }
+.rp-ota-workspace a, .rp-ota-facts dd { overflow-wrap: anywhere; }
+.rp-ota-window { display: grid; font-size: 12px; gap: 3px; }
+.rp-ota-window > span { display: block; overflow-wrap: anywhere; min-width: 0; }
+.rp-ota-dialog { width: min(calc(100% - 24px), 530px); }
+.rp-ota-dialog fieldset { margin: 0; border: 1px solid var(--line); border-radius: 7px; padding: 10px; }
+.rp-ota-dialog fieldset label, .rp-ota-field-pair { display: grid; gap: 3px; min-width: 0; }
+.rp-ota-dialog input, .rp-ota-dialog textarea { max-width: 100%; min-width: 0; font: inherit; }
+.rp-ota-dialog label.rp-ota-check { display: flex; gap: 6px; align-items: center; }
+.rp-ota-field-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.rp-ota-facts { margin: 0; }
+.rp-ota-facts > div { display: grid; grid-template-columns: minmax(85px, 120px) minmax(0, 1fr); gap: 6px; }
+.rp-ota-facts dt { font-weight: 650; }
+.rp-ota-facts dd { margin: 0; }
+.rp-ota-error { color: #9c2948; overflow-wrap: anywhere; }
+.rp-ota-preview ul, .rp-ota-approvals { margin: 0; padding-inline-start: 18px; }
+@media (max-width: 560px) {
+  .rp-ota-field-pair { grid-template-columns: minmax(0, 1fr); }
+}

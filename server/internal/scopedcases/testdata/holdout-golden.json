@@ -1,0 +1,230 @@
+[
+  {
+    "id": "L01",
+    "accepted": [
+      "case-01"
+    ],
+    "nextCheck": "CHECK_LINK"
+  },
+  {
+    "id": "L02",
+    "accepted": [
+      "case-02"
+    ],
+    "nextCheck": "CHECK_ROUTE"
+  },
+  {
+    "id": "L03",
+    "accepted": [
+      "case-03"
+    ],
+    "nextCheck": "CHECK_DNS"
+  },
+  {
+    "id": "L04",
+    "accepted": [
+      "case-04"
+    ],
+    "nextCheck": "CHECK_TLS"
+  },
+  {
+    "id": "L05",
+    "accepted": [
+      "case-05"
+    ],
+    "nextCheck": "CHECK_PROXY"
+  },
+  {
+    "id": "L06",
+    "accepted": [
+      "case-06"
+    ],
+    "nextCheck": "CHECK_VPN"
+  },
+  {
+    "id": "L07",
+    "accepted": [
+      "case-07"
+    ],
+    "nextCheck": "CHECK_PORTAL"
+  },
+  {
+    "id": "L08",
+    "accepted": [
+      "case-08"
+    ],
+    "nextCheck": "CHECK_LISTENER"
+  },
+  {
+    "id": "L09",
+    "accepted": [
+      "case-09"
+    ],
+    "nextCheck": "CHECK_SCANNER"
+  },
+  {
+    "id": "L10",
+    "accepted": [
+      "case-10"
+    ],
+    "nextCheck": "CHECK_PRINTER"
+  },
+  {
+    "id": "L11",
+    "accepted": [
+      "case-11"
+    ],
+    "nextCheck": "CHECK_READER"
+  },
+  {
+    "id": "L12",
+    "accepted": [
+      "case-12"
+    ],
+    "nextCheck": "CHECK_DISPLAY"
+  },
+  {
+    "id": "L13",
+    "accepted": [
+      "case-13"
+    ],
+    "nextCheck": "CHECK_BT"
+  },
+  {
+    "id": "L14",
+    "accepted": [
+      "case-14"
+    ],
+    "nextCheck": "CHECK_USB"
+  },
+  {
+    "id": "L15",
+    "accepted": [
+      "case-15"
+    ],
+    "nextCheck": "CHECK_MOUNT"
+  },
+  {
+    "id": "L16",
+    "accepted": [
+      "case-16"
+    ],
+    "nextCheck": "CHECK_CAPTURE"
+  },
+  {
+    "id": "L17",
+    "accepted": [
+      "case-17"
+    ],
+    "nextCheck": "CHECK_APPROVAL"
+  },
+  {
+    "id": "L18",
+    "accepted": [
+      "case-18"
+    ],
+    "nextCheck": "CHECK_RECEIPT"
+  },
+  {
+    "id": "L19",
+    "accepted": [
+      "case-19"
+    ],
+    "nextCheck": "CHECK_HEALTH"
+  },
+  {
+    "id": "L20",
+    "accepted": [
+      "case-20"
+    ],
+    "nextCheck": "CHECK_FLOOR"
+  },
+  {
+    "id": "L21",
+    "accepted": [
+      "case-21"
+    ],
+    "nextCheck": "CHECK_WINDOW"
+  },
+  {
+    "id": "L22",
+    "accepted": [
+      "case-22"
+    ],
+    "nextCheck": "CHECK_STOP"
+  },
+  {
+    "id": "L23",
+    "accepted": [
+      "case-23"
+    ],
+    "nextCheck": "CHECK_LEASE"
+  },
+  {
+    "id": "L24",
+    "accepted": [
+      "case-24"
+    ],
+    "nextCheck": "CHECK_VERSION"
+  },
+  {
+    "id": "L25",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L26",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L27",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L28",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L29",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L30",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L31",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L32",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L33",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L34",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L35",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  },
+  {
+    "id": "L36",
+    "accepted": [],
+    "nextCheck": "INSPECT"
+  }
+]

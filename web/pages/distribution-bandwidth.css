@@ -1,0 +1,83 @@
+.dp-bandwidth, .dp-bandwidth-gateway {
+  gap: 12px;
+}
+.dp-bandwidth-toolbar, .dp-bandwidth-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.dp-bandwidth-card-header { justify-content: space-between; }
+
+.dp-bandwidth-refresh, .dp-bandwidth-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--line, #e5ddef);
+  border-radius: 8px;
+  background: var(--panel, #fff);
+  color: var(--ink, #332448);
+  font-size: 13px;
+}
+.dp-bandwidth-refresh { font-weight: 650; }
+.dp-bandwidth-refresh:hover { background: #f6f1fb; }
+.dp-bandwidth-scope { background: #faf7fc; color: var(--muted, #746980); }
+.dp-bandwidth-toolbar .round-select { min-width: 128px; }
+
+.dp-bandwidth-chart {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid #eee5f3;
+  border-radius: 10px;
+}
+.dp-bandwidth-chart svg {
+  display: block;
+  width: 100%;
+  max-height: 210px;
+}
+.dp-bandwidth-gridlines { fill: none; stroke: #eee8f3; stroke-width: 1; stroke-dasharray: 4 4; }
+.dp-bandwidth-area { fill: #ede4fa; }
+.dp-bandwidth-line { fill: none; stroke: #7850bb; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.dp-bandwidth-point { fill: #fff; stroke: #7850bb; stroke-width: 2; }
+.dp-bandwidth-axis {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 0 2%;
+  color: #746980;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.dp-bandwidth-axis span:only-child { margin-inline: auto; }
+.dp-bandwidth-sample-title { font-size: 14px; }
+
+.dp-bandwidth-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  gap: 9px;
+}
+.dp-bandwidth-metrics > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #eee5f3;
+  border-radius: 9px;
+  background: #faf7fc;
+}
+.dp-bandwidth-metrics dt { color: var(--muted, #746980); font-size: 12px; }
+.dp-bandwidth-metrics dd { margin: 0; color: #462e71; font-size: 17px; font-weight: 680; }
+
+@media (max-width: 540px) {
+  .dp-bandwidth-chart { padding: 6px; }
+  .dp-bandwidth-axis { font-size: 10px; }
+  .dp-bandwidth-axis span:nth-child(even) { display: none; }
+}

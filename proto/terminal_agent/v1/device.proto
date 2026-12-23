@@ -1,0 +1,1178 @@
+syntax = "proto3";
+package terminal_agent.v1;
+
+option go_package = "github.com/QF1987/terminal-agent-go/gen/terminal_agent/v1";
+
+// ============================================================
+// terminal-agent 设备通信协议
+//
+// 版本：v1
+// 通信方式：gRPC（统一协议，状态上送和远程控制均走 gRPC）
+// 认证方式：第一阶段 Token，后续升级为 HMAC 签名
+//
+// 字段编号规则：
+//   - 每个 message 内的字段编号从 1 开始递增
+//   - 已废弃的字段编号用 reserved 标记，不复用
+//   - 新增字段必须用新的编号，保证向后兼容
+// ============================================================
+
+// ─── 认证相关 ─────────────────────────────────────────
+
+// 设备身份认证信息
+// 使用方式：放在 gRPC 请求的 metadata 中，key 为 "x-device-auth"
+// 服务端 interceptor 收到后解析并验证，验证通过才执行业务逻辑
+//
+// 第一阶段（当前）：使用 device_id + token 简单认证
+// 第二阶段（业务成熟后）：取消 token，改用 HMAC-SHA256 签名认证
+//   - 设备注册时服务端签发 device_id + device_secret
+//   - 每次请求用私钥对 device_id + timestamp + nonce 做签名
+//   - 服务端用存储的 secret 验证签名，同时检查 timestamp 防重放
+message AuthContext {
+  // 设备唯一标识，由服务端在设备注册时分配
+  // 格式建议："区域缩写-城市缩写-序号"，如 "SH-PD-001"（上海浦东 001 号）
+  // 该字段在所有请求中必填
+  string device_id = 1;
+
+  // 设备令牌，设备注册时由服务端生成并下发
+  // 长度：64 字符随机字符串
+  // 存储位置：设备端存 app 私有目录，服务端存 devices 表 token 字段
+  // 注意：token 可被反编译获取，第一阶段接受此风险，后续用签名替代
+  string token = 2;
+
+  // 以下字段为第二阶段签名认证预留，当前不使用
+  // int64  timestamp = 3;     // 请求发起时的毫秒时间戳，用于防重放攻击
+  // string nonce = 4;         // 随机字符串，同一 timestamp 下防止重复请求
+  // string signature = 5;     // HMAC-SHA256(device_secret, device_id + timestamp + nonce) 的 hex 编码
+}
+
+// 设备能力声明
+// 设备在注册时、每次心跳时、固件升级后上报
+// 服务端据此判断该设备支持哪些功能，按能力差异化处理
+//
+// 使用场景举例：
+//   - 设备支持 "heartbeat_metrics" → KAIROS 检测规则 cpu_spike/memory_leak 对其生效
+//   - 设备不支持 "config_push" → 前端不展示远程配置按钮，提示"固件版本过低"
+//   - 设备升级固件后新增 capability → 服务端自动解锁对应功能
+message DeviceCapability {
+  // Deprecated：历史字段曾混入 agent 版本，现禁止继续使用。
+  // 保留 field number 仅为 wire compatibility；真实 firmware adapter 上线前必须留空。
+  string firmware_version = 1 [deprecated = true];
+
+  // 协议版本号，整数
+  // 与 proto 文件的 package 版本对应（当前为 1）
+  // 设备端和服务端协议版本不一致时，服务端应降级处理或拒绝连接
+  int32  proto_version = 2;
+
+  // 设备支持的功能列表
+  // 服务端根据此列表决定对设备可用的操作
+  // 新增功能值时必须更新本文档的可选值列表
+  repeated string supported_features = 3;
+  // 可选值说明：
+  //   "heartbeat_basic"      - 基础心跳（只报 alive + 延迟，不含性能指标）
+  //   "heartbeat_metrics"    - 增强心跳（含 CPU/内存/磁盘等性能指标）
+  //   "event_report"         - 支持事件上报（故障/交易失败/配置变更等）
+  //   "status_report"        - 支持完整状态快照上报
+  //   "inventory_basic"      - 支持上报基础设备/OS/硬件清单
+  //   "network_info"         - 支持上报真实网络指纹快照
+  //   "config_push"          - 支持接收服务端远程配置下发
+  //   "command_reboot"       - 支持远程重启指令
+  //   "command_firmware"     - 支持 OTA 固件升级指令
+}
+
+// ─── 设备 → 服务端：心跳 ────────────────────────────────
+
+// 心跳请求
+// 设备定期（建议 30-60 秒）向服务端发送，告知"我还活着"
+// 设计为轻量级：只携带基础性能指标，不做完整状态上报
+//
+// 服务端收到后应：
+//   1. 更新 devices 表的 last_heartbeat 字段
+//   2. 如果带了 capability，更新设备能力信息
+//   3. 检查是否有待下发的指令，通过 has_pending_command 字段提示设备
+message HeartbeatRequest {
+  // 设备唯一标识，必须与注册时分配的一致
+  string device_id = 1;
+
+  // 设备本地时间的毫秒时间戳
+  // 用于服务端计算时钟偏差（drift），偏差过大时可告警
+  // 示例：1712505600000 表示 2024-04-07 23:00:00 UTC
+  int64  timestamp = 2;
+
+  // CPU 使用率，百分比（0.0 - 100.0）
+  // 设备端采集最近一个周期的平均值
+  // 如果设备不支持此指标（capability 不含 heartbeat_metrics），填 0
+  float  cpu_percent = 3;
+
+  // 内存使用率，百分比（0.0 - 100.0）
+  float  memory_percent = 4;
+
+  // 磁盘使用率，百分比（0.0 - 100.0）
+  // 注意：这里指系统盘/主存储，药品图片等大文件存储另计
+  float  disk_percent = 5;
+
+  // 设备本次启动后的累计运行时长，单位秒
+  // 服务端可用于计算设备稳定性（频繁重启 = 运行时长短）
+  int32  uptime_seconds = 6;
+
+  // 设备能力声明（可选）
+  // 以下情况必须携带：
+  //   1. 设备首次注册后的第一次心跳
+  //   2. 固件升级后的第一次心跳
+  //   3. capability 发生变更时
+  // 其余心跳可以不传此字段，服务端沿用上次的值
+  DeviceCapability capability = 7;
+}
+
+// 心跳响应
+// 服务端返回给设备，携带少量控制信息
+message HeartbeatResponse {
+  // 是否有待执行的指令
+  // true：设备应尽快调用 FetchPendingCommands（如果支持）或等待 CommandStream 推送
+  // false：无需额外操作
+  // 这是一个优化：避免设备无指令时频繁轮询
+  bool   has_pending_command = 1;
+
+  // 服务端当前时间的毫秒时间戳
+  // 设备端据此校准本地时钟，减少时钟偏差
+  int64  server_time = 2;
+}
+
+// ─── 设备 → 服务端：状态上报 ──────────────────────────────
+
+// 设备性能指标
+// 用于 StatusReport 和未来的 KAIROS 感知层
+message DeviceMetrics {
+  // CPU 使用率，百分比（0.0 - 100.0）
+  float  cpu_percent = 1;
+
+  // 内存使用率，百分比（0.0 - 100.0）
+  float  memory_percent = 2;
+
+  // 磁盘使用率，百分比（0.0 - 100.0）
+  float  disk_percent = 3;
+
+  // 累计网络接收字节数（本次启动以来）
+  // 用于判断网络流量是否异常（突增/突降）
+  int64  network_rx_bytes = 4;
+
+  // 累计网络发送字节数（本次启动以来）
+  int64  network_tx_bytes = 5;
+
+  // 设备运行时长，单位秒（本次启动以来）
+  int32  uptime_seconds = 6;
+
+  // P2P 做种累计上传字节（本次启动以来）。做种发生在下载完成后的 TTL 期内，
+  // 故挂周期状态上报而非下载完成上报；老端不上报时保持 0（ADR-20260612-01）
+  int64  p2p_upload_bytes = 7;
+
+  // 其中「蜂窝网络期间」的 P2P 上传字节（device 侧按当下网络类型分桶累积）。
+  // 蜂窝默认禁止上传，此值是守门指标，正常应恒为 0
+  int64  p2p_upload_bytes_cellular = 8;
+
+  // 新端声明实际采集的字段（含实测零值）。老端省略此消息时，
+  // 字段 1–6 沿用全量语义。P2P 计数 7–8 的语义不变。
+  DeviceMetricsPresence telemetry_presence = 9;
+}
+
+// 对应 DeviceMetrics 的六项采集值。false 表示该项未采集。
+message DeviceMetricsPresence {
+  bool cpu_percent = 1;
+  bool memory_percent = 2;
+  bool disk_percent = 3;
+  bool network_rx_bytes = 4;
+  bool network_tx_bytes = 5;
+  bool uptime_seconds = 6;
+}
+
+// 设备清单快照
+//
+// 这些字段描述 agent 构建版本及设备/OS/硬件事实，与 DeviceMetrics 的运行时
+// 使用率分离。采集失败或平台不支持时保持零值，服务端结合 capability 判定
+// unavailable，不得用固定模拟值补齐。
+message DeviceInventory {
+  // DeviceAgent 二进制/安装包版本，SemVer，不带 "v" 前缀。
+  string agent_version = 1;
+
+  // 规范化平台值，例如 "win"、"linux"、"android"、"macos"。
+  string platform = 2;
+
+  // 操作系统架构，例如 "amd64"、"arm64"。
+  string os_arch = 3;
+
+  // 设备主机名。
+  string hostname = 4;
+
+  // 操作系统名称与版本分开上报，例如 "Windows 10 Pro" / "10.0.19045"。
+  string os_name = 5;
+  string os_version = 6;
+
+  // CPU 型号与逻辑处理器数量；无法采集时分别为空字符串 / 0。
+  string cpu_model = 7;
+  int32  cpu_logical_count = 8;
+
+  // 物理内存总量与系统盘总容量，单位 byte；无法采集时为 0。
+  int64  memory_total_bytes = 9;
+  int64  system_disk_total_bytes = 10;
+}
+
+// 设备配置
+// 设备当前的运行配置，与 devices 表的 config JSON 字段对应
+// 只保留所有终端类型通用的配置项，业务相关配置放 custom_config_json
+message DeviceConfig {
+  // 屏幕亮度，0-100
+  // 0 = 最暗（关屏），100 = 最亮
+  // 适用于有屏幕的终端（售药机、售货机、信息屏等）
+  // 无屏幕终端（网关、摄像头）可传 0 或忽略
+  int32  screen_brightness = 1;
+
+  // 音量，0-100
+  // 0 = 静音，100 = 最大
+  // 适用于有喇叭的终端
+  // 无声音终端可传 0 或忽略
+  int32  volume_level = 2;
+
+  // 是否开启自动重启
+  // true：设备在 auto_reboot_time 指定的时间自动重启
+  // false：不自动重启（需要手动 reboot 指令）
+  // 所有终端类型通用
+  bool   auto_reboot_enabled = 3;
+
+  // 自动重启时间，格式 "HH:MM"（24 小时制）
+  // 示例："03:00" 表示每天凌晨 3 点自动重启
+  // 仅在 auto_reboot_enabled = true 时有效
+  // 所有终端类型通用
+  string auto_reboot_time = 4;
+
+  // 业务自定义配置，JSON 格式字符串
+  // 通用终端管理不关心具体业务，由上层业务系统自行定义和解析
+  //
+  // 示例（自助购药机）：
+  //   {"transaction_timeout": 30, "medicine_category": ["处方药", "OTC"], "max_stock_per_slot": 50}
+  //
+  // 示例（充电桩）：
+  //   {"session_timeout": 3600, "max_power_kw": 60, "support_modes": ["fast", "slow"]}
+  //
+  // 示例（自助售货机）：
+  //   {"payment_timeout": 60, "product_slots": 40, "accept_coins": true}
+  //
+  // 示例（监控摄像头）：
+  //   {"recording_duration": 300, "motion_sensitivity": 70}
+  //
+  // 如果当前设备没有业务自定义配置，传空字符串 ""
+  string custom_config_json = 5;
+}
+
+// 网络类型。用于 NetworkInfo 上报 LAN / Wi-Fi / 蜂窝等链路语义。
+enum NetworkType {
+  NET_UNKNOWN = 0;
+  CELLULAR = 1;
+  WIFI = 2;
+  ETHERNET = 3;
+}
+
+// 网络指纹快照。采不到的字段保持空字符串 / 默认值。
+message NetworkInfo {
+  string gateway_mac = 1;
+  string bssid = 2;
+  string lan_ip = 3;
+  string lan_cidr = 4;
+  string public_ip = 5;
+  NetworkType net_type = 6;
+  bool is_metered = 7;
+  bool is_roaming = 8;
+}
+
+// 状态上报（完整快照）
+// 与心跳的区别：心跳是轻量存活信号，状态上报是完整运行状态
+// 建议频率：每 5 分钟一次，或在状态发生重大变化时立即上报
+//
+// 重大变化包括：
+//   - 设备状态变更（online → offline → error）
+//   - 配置被修改
+//   - 固件升级完成
+//   - 重启完成
+message StatusReport {
+  // 设备唯一标识
+  string device_id = 1;
+
+  // 上报时间的毫秒时间戳
+  int64  timestamp = 2;
+
+  // 设备当前状态
+  // 可选值：
+  //   "online"       - 在线正常运行
+  //   "offline"      - 离线（心跳超时或主动断开）
+  //   "error"        - 故障（硬件/软件/网络异常）
+  //   "maintenance"  - 维护中（人工介入，如现场检修）
+  string status = 3;
+
+  // Deprecated：历史字段曾混入 agent 版本，现禁止继续使用。
+  // 保留 field number 仅为 wire compatibility；真实 firmware adapter 上线前必须留空。
+  string firmware_version = 4 [deprecated = true];
+
+  // 性能指标快照
+  DeviceMetrics metrics = 5;
+
+  // 当前生效的配置
+  DeviceConfig config = 6;
+
+  // 网络指纹快照。用于后续 LAN 自动归簇和 P2P 策略层。
+  NetworkInfo network_info = 7;
+
+  // agent 构建版本及设备/OS/硬件清单快照。
+  DeviceInventory inventory = 8;
+}
+
+// 状态上报响应
+message StatusReportResponse {
+  // 服务端是否接受此次上报
+  // true：数据已写入数据库
+  // false：数据异常或设备未注册，message 中说明原因
+  bool   accepted = 1;
+
+  // 结果描述
+  // 成功时可为空或返回 "ok"
+  // 失败时返回具体原因，如 "设备未注册"、"status 字段无效"
+  string message = 2;
+}
+
+// ─── 设备 → 服务端：事件上报 ──────────────────────────────
+
+// 事件上报
+// 设备端发生特定事件时实时上报，不需要等定时上报周期
+//
+// 典型事件：
+//   - 硬件故障（打印机卡纸、扫码器异常）
+//   - 软件故障（应用崩溃、内存溢出）
+//   - 网络故障（断网、延迟过高）
+//   - 交易失败（用户支付后出药失败）
+//   - 配置变更（设备本地修改了配置）
+//   - 重启（自动/手动重启完成）
+message EventReport {
+  // 设备唯一标识
+  string device_id = 1;
+
+  // 事件发生时间的毫秒时间戳
+  int64  timestamp = 2;
+
+  // 事件类型
+  // 可选值：
+  //   "fault"             - 设备故障（通用）
+  //   "transaction_fail"  - 交易失败
+  //   "config_change"     - 配置变更（设备本地修改）
+  //   "reboot"            - 设备重启（已完成）
+  //   "stock_alert"       - 药品库存告警
+  //   "custom"            - 自定义事件（具体内容在 detail_json 中）
+  string event_type = 3;
+
+  // 事件严重程度
+  // 可选值：
+  //   "low"      - 低：不影响正常使用，可延后处理
+  //   "medium"   - 中：部分功能受限，建议尽快处理
+  //   "high"     - 高：主要功能不可用，需要立即处理
+  //   "critical" - 严重：设备完全不可用，需要紧急处理
+  string severity = 4;
+
+  // 事件描述（人类可读）
+  // 示例："打印机卡纸，已自动恢复"、"4G信号弱，切换至备用网络"
+  // 长度建议不超过 500 字符
+  string message = 5;
+
+  // 扩展详情，JSON 格式字符串
+  // 用于携带结构化的额外信息，不同 event_type 的 detail_json 格式不同
+  //
+  // 示例（fault 事件）：
+  //   {"component": "printer", "error_code": "PAPER_JAM", "auto_recovered": true}
+  //
+  // 示例（transaction_fail 事件）：
+  //   {"order_id": "ORD-20240407-001", "medicine": "布洛芬", "reason": "out_of_stock"}
+  //
+  // 如果没有额外信息，可以传空字符串 ""
+  string detail_json = 6;
+}
+
+// 事件上报响应
+message EventReportResponse {
+  bool   accepted = 1;
+  string message = 2;
+}
+
+// ─── 服务端 → 设备：下载指令 ───────────────────────────
+
+// 下载就绪命令
+// 服务端通知设备：有一个文件（APK 或系统固件）可以下载
+// 设备收到后：启动下载 → 校验 SHA256 → 安装 → 上报状态
+message DownloadReadyCommand {
+    // 批次 ID，用于状态追踪
+    string batch_id = 1;
+    // 文件 ID，唯一标识本批次中的文件
+    string file_id = 2;
+    // 文件类型：apk（Android 应用）或 system（系统固件）
+    string file_type = 3;
+    // 下载 URL，支持 HTTP/HTTPS
+    string download_url = 4;
+    // SHA256 校验值（hex 编码）
+    string sha256 = 5;
+    // 文件大小（字节），用于进度计算
+    int64 file_size = 6;
+    // Torrent 文件地址（P2P 路径，优先于 download_url）
+    string torrent_url = 7;
+    // Magnet URI（P2P 路径，最高优先级）
+    string magnet_uri = 8;
+}
+
+// ─── 服务端 → 设备：指令 ────────────────────────────────
+
+// 指令
+// 服务端通过 CommandStream 推送给设备，设备收到后执行
+message Command {
+  // 目标设备 ID（CLI 通过此字段指定发给哪个设备）
+  string device_id = 1;
+
+  // 指令唯一标识（UUID）
+  // 设备执行完回报时需要带回此 ID，服务端据此匹配指令和执行结果
+  string command_id = 2;
+
+  // 指令类型
+  // 可选值：
+  //   "reboot"          - 重启设备
+  //   "update_config"   - 修改设备配置（payload_json 中携带新配置）
+  //   "upgrade_firmware" - OTA 固件升级（payload_json 中携带下载地址和版本号）
+  //   "upgrade_app"     - 升级单个 APK（payload_json 中携带 apk_path 和 md5）
+  //   "download_ready"  - 批次下载指令（payload_json 中携带批次信息，详见 DownloadReadyCommand）
+  //   "custom"          - 自定义指令（payload_json 中携带具体命令）
+  string command_type = 3;
+
+  // 指令参数，JSON 格式字符串
+  // 不同 command_type 的 payload 格式不同：
+  //
+  // reboot：
+  //   {"delay_seconds": 5}  - 延迟 5 秒后重启
+  //
+  // update_config：
+  //   {"screen_brightness": 80, "volume_level": 60}  - 只传需要修改的字段
+  //
+  // upgrade_firmware：
+  //   {"version": "v2.4.0", "url": "https://...", "checksum": "sha256:..."}
+  //
+  // upgrade_app：
+  //   {"apk_path": "/data/local/tmp/app.apk", "md5": "abc123..."}
+  //
+  // download_ready：
+  //   {"batch_id": "batch-20240407-001", "file_id": "file-01", "file_type": "apk",
+  //    "download_url": "https://...", "sha256": "abc123...", "file_size": 1048576}
+  //
+  // custom：
+  //   由业务定义
+  string payload_json = 4;
+
+  // 指令下发时间的毫秒时间戳（服务端生成指令时的时间）
+  int64  issued_at = 5;
+
+  // 指令执行超时时间，单位秒
+  // 设备收到指令后，如果超过此时间未完成执行，服务端标记为 timeout
+  // 建议值：reboot = 30，update_config = 10，upgrade_firmware = 300，download_ready = 600
+  int64  timeout_seconds = 6;
+
+  // Versioned terminal-file carrier only. For this command payload_json is empty.
+  TerminalFileCommand terminal_file = 7;
+
+  // TerminalConfigService only. Requires command_type="terminal_config_v1",
+  // empty payload_json, and no terminal_file payload.
+  TerminalConfigCommand terminal_config = 8;
+
+  // The dedicated mTLS OTAService is the only carrier.
+  OTACommand ota = 12;
+}
+
+// 指令流请求
+// 设备调用 CommandStream RPC 时发送此消息，建立长连接等待指令推送
+message CommandStreamRequest {
+  // 设备唯一标识
+  string device_id = 1;
+
+  // Dedicated carrier negotiation. Absent on ordinary command streams.
+  optional uint32 terminal_file_pull_version = 2;
+
+  // Dedicated configuration carrier negotiation. Mutually exclusive with field 2.
+  optional uint32 terminal_config_version = 3;
+
+  // The dedicated mTLS OTAService is the only carrier.
+  optional uint32 ota_version = 4;
+}
+
+// 指令执行结果
+// 设备执行完指令后，通过此消息回报结果给服务端
+// 可以走专门的 ReportCommandResult RPC，也可以在下次 EventReport 中携带
+message CommandResult {
+  // 指令 ID，必须与收到的 Command.command_id 一致
+  string command_id = 1;
+
+  // 设备 ID
+  string device_id = 2;
+
+  // 执行状态
+  // 可选值：
+  //   "success"   - 执行成功
+  //   "failed"    - 执行失败（message 中说明原因）
+  //   "timeout"   - 执行超时（设备可能在执行中崩溃）
+  //   "rejected"  - 设备拒绝执行（如固件版本不支持、资源不足）
+  string status = 3;
+
+  // 执行结果描述
+  // 成功时：可为空或简要说明，如 "设备已重启"
+  // 失败时：具体失败原因，如 "固件校验失败：checksum 不匹配"
+  string message = 4;
+
+  // 执行完成时间的毫秒时间戳
+  int64  executed_at = 5;
+
+  // Versioned terminal-file carrier only. For this receipt message is empty.
+  TerminalFileReceipt terminal_file = 6;
+
+  // TerminalConfigService only. The ordinary status and message are empty.
+  TerminalConfigReceipt terminal_config = 7;
+
+  // The dedicated mTLS OTAService is the only carrier.
+  OTAReceipt ota = 10;
+}
+
+enum TerminalFileEncoding {
+  TERMINAL_FILE_ENCODING_UNSPECIFIED = 0;
+  TERMINAL_FILE_ENCODING_RAW = 1;
+  TERMINAL_FILE_ENCODING_ZIP = 2;
+}
+
+enum TerminalFilePullPhase {
+  TERMINAL_FILE_PULL_PHASE_UNSPECIFIED = 0;
+  TERMINAL_FILE_PULL_PHASE_PACKING = 1;
+  TERMINAL_FILE_PULL_PHASE_UPLOAD_PREPARED = 2;
+  TERMINAL_FILE_PULL_PHASE_UPLOAD_ACKNOWLEDGED = 3;
+  TERMINAL_FILE_PULL_PHASE_FAILED = 4;
+}
+
+enum TerminalFileError {
+  TERMINAL_FILE_ERROR_UNSPECIFIED = 0;
+  TERMINAL_FILE_ERROR_INVALID_COMMAND = 1;
+  TERMINAL_FILE_ERROR_ROOT_DENIED = 2;
+  TERMINAL_FILE_ERROR_ENTRY_CHANGED = 3;
+  TERMINAL_FILE_ERROR_ENTRY_LIMIT = 4;
+  TERMINAL_FILE_ERROR_SIZE_LIMIT_EXCEEDED = 5;
+  TERMINAL_FILE_ERROR_DEVICE_BUSY = 6;
+  TERMINAL_FILE_ERROR_DEADLINE_EXCEEDED = 7;
+  TERMINAL_FILE_ERROR_PACK_FAILED = 8;
+  TERMINAL_FILE_ERROR_UPLOAD_FAILED = 9;
+  TERMINAL_FILE_ERROR_CANCELLED = 10;
+}
+
+message TerminalFileCommand {
+  uint32 version = 1;
+  oneof action {
+    TerminalFileListCommand list = 2;
+    TerminalFilePullCommand pull = 3;
+  }
+}
+
+message TerminalFilePolicyBinding {
+  string policy_id = 1;
+  uint64 policy_revision = 2;
+  // The server supplies a root from the current authorized policy.
+  string root = 3;
+  repeated string extensions = 4;
+  uint64 max_bytes = 5;
+}
+
+message TerminalFileListCommand {
+  string listing_id = 1;
+  TerminalFilePolicyBinding policy = 2;
+  string query = 3;
+  uint32 max_entries = 4;
+  int64 deadline_unix_ms = 5;
+  int64 entry_expires_unix_ms = 6;
+}
+
+message TerminalFilePullCommand {
+  string pull_id = 1;
+  string listing_id = 2;
+  TerminalFilePolicyBinding policy = 3;
+  repeated string entry_ids = 4;
+  TerminalFileEncoding encoding = 5;
+  TerminalFileUploadGrant upload = 6;
+  int64 deadline_unix_ms = 7;
+}
+
+message TerminalFileUploadGrant {
+  string credential = 1;
+  int64 expires_unix_ms = 2;
+  uint64 max_bytes = 3;
+  string attempt_id = 4;
+}
+
+message TerminalFileReceipt {
+  uint32 version = 1;
+  uint32 seq = 2;
+  oneof result {
+    TerminalFileListingReceipt listing = 3;
+    TerminalFilePullReceipt pull = 4;
+  }
+}
+
+message TerminalFileListingReceipt {
+  string listing_id = 1;
+  string policy_id = 2;
+  uint64 policy_revision = 3;
+  repeated TerminalFileEntry entries = 4;
+  bool truncated = 5;
+  TerminalFileError error = 6;
+}
+
+message TerminalFileEntry {
+  string entry_id = 1;
+  // One safe basename. Never contains a local path or file handle.
+  string name = 2;
+  uint64 size_bytes = 3;
+  int64 modified_at_unix_ms = 4;
+}
+
+message TerminalFilePullReceipt {
+  string pull_id = 1;
+  string policy_id = 2;
+  uint64 policy_revision = 3;
+  TerminalFilePullPhase phase = 4;
+  uint64 bytes = 5;
+  bytes sha256 = 6;
+  repeated TerminalFileEntry manifest = 7;
+  TerminalFileError error = 8;
+  string attempt_id = 9;
+}
+
+// ─── 状态上报消息 ────────────────────────────────────────
+
+// ReleaseDeviceStatus: release batch 中单设备的生命周期状态。
+enum ReleaseDeviceStatus {
+    RELEASE_DEVICE_STATUS_UNSPECIFIED = 0;
+    RELEASE_DEVICE_STATUS_PENDING = 1;         // [server-managed] batch 创建，设备尚未开始
+    RELEASE_DEVICE_STATUS_READY = 2;           // [server-managed] 后端已就绪，等待设备拉取
+    RELEASE_DEVICE_STATUS_DOWNLOADING = 3;     // [client-reports] 下载进行中
+    RELEASE_DEVICE_STATUS_DOWNLOADED = 4;      // [client-reports] 下载完成（仅下载型 release 的 terminal 态）
+    RELEASE_DEVICE_STATUS_INSTALLING = 5;      // [client-reports] 安装进行中
+    RELEASE_DEVICE_STATUS_INSTALLED = 6;       // [client-reports] 安装成功（terminal + success）
+    RELEASE_DEVICE_STATUS_DOWNLOAD_FAILED = 7; // [client-reports] 下载失败（terminal + failure）
+    RELEASE_DEVICE_STATUS_INSTALL_FAILED = 8;  // [client-reports] 安装失败（terminal + failure）
+    RELEASE_DEVICE_STATUS_CANCELLED = 9;       // [client-reports] 主动取消或超时（terminal，非 failure）
+    RELEASE_DEVICE_STATUS_RETRYING = 10;       // [server-managed] 服务端触发重试中
+}
+
+// ReleaseErrorCode: release 失败/取消原因分类。
+enum ReleaseErrorCode {
+    RELEASE_ERROR_CODE_UNSPECIFIED = 0;      // 非失败态，或原因未知
+    RELEASE_ERROR_CODE_NETWORK_ERROR = 1;    // 网络故障（下载中断、连接超时、DNS 失败）
+    RELEASE_ERROR_CODE_SERVER_ERROR = 2;     // 服务端异常（HTTP 4xx/5xx、gRPC 非 OK）
+    RELEASE_ERROR_CODE_STORAGE_ERROR = 3;    // 存储不足或读写失败
+    RELEASE_ERROR_CODE_CHECKSUM_FAILED = 4;  // 文件校验和不匹配
+    RELEASE_ERROR_CODE_INSTALL_ERROR = 5;    // 安装器报错（PackageInstaller failure）
+    RELEASE_ERROR_CODE_BUSINESS_ERROR = 6;   // 业务拒绝（INVALID_FILE_TYPE / 版本降级拒绝 / 用户取消）
+}
+
+enum CompletionPath {
+    COMPLETION_PATH_UNSPECIFIED = 0;       // 老端或未知完成路径
+    P2P_PRIMARY = 1;                       // 主要由 P2P peer pieces 完成
+    WEB_SEED_PRIMARY = 2;                  // 主要由 torrent web seed 完成
+    HTTP_FALLBACK_STALL = 3;               // peer/web seed 断流或慢启动后 HTTP fallback 完成
+    HTTP_FALLBACK_SHA_MISMATCH = 4;        // P2P 下载校验失败后 HTTP fallback 完成
+}
+
+// ReleaseStatusRequest：下载/安装状态上报
+// 设备在 download_ready 指令执行过程中主动上报
+message ReleaseStatusRequest {
+    // 设备 ID
+    string device_id = 1;
+
+    // 批次 ID（来自 download_ready 命令）
+    string batch_id = 2;
+
+    // 文件 ID（来自 download_ready 命令）
+    string file_id = 3;
+
+    // 当前状态
+    ReleaseDeviceStatus status = 4;
+
+    // 已下载字节数（download_progress 时使用）
+    int64 downloaded_bytes = 5;
+
+    // 错误码（失败或取消时使用；非失败态保持 UNSPECIFIED）
+    ReleaseErrorCode error_code = 6;
+
+    // 错误详情（失败时使用，人类可读）
+    string error_message = 7;
+
+    // 上报时间
+    int64 timestamp = 8;
+
+    // 下载完成路径；旧端不上报时保持 UNSPECIFIED
+    CompletionPath completion_path = 9;
+
+    // P2P peer 下载字节数；老端不上报时为 0
+    int64 peer_bytes = 10;
+
+    // Web Seed 下载字节数；老端不上报时为 0
+    int64 web_seed_bytes = 11;
+}
+
+// ReleaseStatusResponse：状态上报响应
+message ReleaseStatusResponse {
+    bool accepted = 1;
+    string message = 2;
+}
+
+// Terminal configuration v1. Digests are 32 raw SHA-256 bytes.
+message TerminalConfigCommand {
+  uint32 version = 1;
+  string task_id = 2;
+  string attempt_id = 3;
+  int64 deadline_unix_ms = 4;
+  oneof operation {
+    ConfigInspect inspect = 5;
+    RuntimeApply runtime_apply = 6;
+    FileApply file_apply = 7;
+    FileRollback file_rollback = 8;
+    ConfigReconcile reconcile = 9;
+  }
+}
+
+message ConfigInspect {
+  oneof target {
+    ParameterKeys parameters = 1;
+    ConfigBinding binding = 2;
+  }
+}
+
+message ParameterKeys {
+  repeated string keys = 1;
+}
+
+message RuntimeApply {
+  string template_id = 1;
+  uint64 template_revision = 2;
+  repeated ParameterPatch values = 3;
+  bytes expected_projection_sha256 = 4;
+  bytes target_projection_sha256 = 5;
+}
+
+message ParameterPatch {
+  string key = 1;
+  uint64 definition_revision = 2;
+  // No value denotes a missing observation. RuntimeApply requires a value.
+  oneof value {
+    sint64 integer = 3;
+    double number = 4;
+    bool flag = 5;
+    string text = 6;
+  }
+}
+
+enum ConfigApplyAction {
+  CONFIG_APPLY_ACTION_UNSPECIFIED = 0;
+  CONFIG_APPLY_ACTION_HOT_RELOAD = 1;
+  CONFIG_APPLY_ACTION_SERVICE_RESTART = 2;
+  CONFIG_APPLY_ACTION_REBOOT_REQUIRED = 3;
+}
+
+message ConfigBinding {
+  string profile_id = 1;
+  uint64 profile_revision = 2;
+  string platform = 3;
+  string root = 4;
+  string relative_path = 5;
+  ConfigApplyAction action = 6;
+  string service_id = 7;
+}
+
+message FileApply {
+  ConfigBinding binding = 1;
+  // Bounded business bytes (at most 262144). Only the dedicated carrier transports them.
+  bytes content = 2;
+  bytes expected_current_sha256 = 3;
+  bytes target_sha256 = 4;
+}
+
+message FileRollback {
+  ConfigBinding binding = 1;
+  string original_command_id = 2;
+  bytes backup_sha256 = 3;
+  bytes expected_current_sha256 = 4;
+  // Must equal backup_sha256.
+  bytes target_sha256 = 5;
+}
+
+// Read only. Returns the recorded original phase without repeating the operation.
+message ConfigReconcile {
+  string original_command_id = 1;
+  string original_attempt_id = 2;
+}
+
+enum TerminalConfigPhase {
+  TERMINAL_CONFIG_PHASE_UNSPECIFIED = 0;
+  TERMINAL_CONFIG_PHASE_VALIDATED = 1;
+  TERMINAL_CONFIG_PHASE_BACKED_UP = 2;
+  TERMINAL_CONFIG_PHASE_REPLACED = 3;
+  TERMINAL_CONFIG_PHASE_RELOADED = 4;
+  TERMINAL_CONFIG_PHASE_APPLIED_PENDING_REBOOT = 5;
+  TERMINAL_CONFIG_PHASE_NO_CHANGE = 6;
+  TERMINAL_CONFIG_PHASE_FAILED_BEFORE_WRITE = 7;
+  TERMINAL_CONFIG_PHASE_RELOAD_FAILED = 8;
+  TERMINAL_CONFIG_PHASE_UNKNOWN = 9;
+  TERMINAL_CONFIG_PHASE_ROLLBACK_VALIDATED = 10;
+  TERMINAL_CONFIG_PHASE_RESTORED = 11;
+  TERMINAL_CONFIG_PHASE_ROLLED_BACK = 12;
+  TERMINAL_CONFIG_PHASE_ROLLBACK_CONFLICT = 13;
+  TERMINAL_CONFIG_PHASE_RESTORED_RELOAD_FAILED = 14;
+  TERMINAL_CONFIG_PHASE_ROLLBACK_UNKNOWN = 15;
+  TERMINAL_CONFIG_PHASE_INSPECTED = 16;
+  TERMINAL_CONFIG_PHASE_APPLIED = 17;
+  TERMINAL_CONFIG_PHASE_STALE_BASELINE = 18;
+}
+
+enum TerminalConfigError {
+  TERMINAL_CONFIG_ERROR_UNSPECIFIED = 0;
+  TERMINAL_CONFIG_ERROR_INVALID_COMMAND = 1;
+  TERMINAL_CONFIG_ERROR_UNSUPPORTED = 2;
+  TERMINAL_CONFIG_ERROR_BINDING_DENIED = 3;
+  TERMINAL_CONFIG_ERROR_INTEGRITY_MISMATCH = 4;
+  TERMINAL_CONFIG_ERROR_INVALID_FORMAT = 5;
+  TERMINAL_CONFIG_ERROR_CONTENT_TOO_LARGE = 6;
+  TERMINAL_CONFIG_ERROR_STALE_BASELINE = 7;
+  TERMINAL_CONFIG_ERROR_CONFLICT = 8;
+  TERMINAL_CONFIG_ERROR_EXPIRED = 9;
+  TERMINAL_CONFIG_ERROR_IO_FAILED = 10;
+  TERMINAL_CONFIG_ERROR_RELOAD_FAILED = 11;
+  TERMINAL_CONFIG_ERROR_UNVERIFIABLE = 12;
+  TERMINAL_CONFIG_ERROR_BACKUP_FAILED = 13;
+}
+
+message TerminalConfigReceipt {
+  uint32 version = 1;
+  uint64 seq = 2;
+  string task_id = 3;
+  string attempt_id = 4;
+  TerminalConfigPhase phase = 5;
+  TerminalConfigError error_code = 6;
+  bytes backup_sha256 = 7;
+  bytes target_sha256 = 8;
+  bytes observed_sha256 = 9;
+  TerminalConfigObservation observation = 10;
+}
+
+message TerminalConfigObservation {
+  oneof target {
+    ParameterProjection parameters = 1;
+    ConfigFileObservation file = 2;
+  }
+}
+
+message ParameterProjection {
+  repeated ParameterPatch values = 1;
+  bytes projection_sha256 = 2;
+}
+
+enum ConfigFileState {
+  CONFIG_FILE_STATE_UNSPECIFIED = 0;
+  CONFIG_FILE_STATE_AVAILABLE = 1;
+  CONFIG_FILE_STATE_ABSENT = 2;
+  CONFIG_FILE_STATE_UNKNOWN = 3;
+  CONFIG_FILE_STATE_DENIED = 4;
+  CONFIG_FILE_STATE_INVALID = 5;
+}
+
+// Bounded file metadata only. No file content, line fragments, or previews.
+message ConfigFileObservation {
+  bool exists = 1;
+  uint64 size_bytes = 2;
+  ConfigFileState state = 3;
+  bytes sha256 = 4;
+}
+
+// Mole telemetry v1. Only the trusted TLS device listener accepts this report.
+message MoleTelemetryReport {
+  string device_id = 1;
+  uint32 schema_version = 2;
+  MoleResources resources = 3;
+  MolePowerPeripherals power_peripherals = 4;
+  MoleDesktop desktop = 5;
+  MoleProcesses processes = 6;
+}
+
+message MoleResources {
+  int64 sampled_unix_ms = 1;
+  MoleAvailability availability = 2;
+  optional uint32 cpu_bp = 3;
+  optional uint32 memory_bp = 4;
+  optional uint32 disk_bp = 5;
+}
+
+message MolePowerPeripherals {
+  int64 sampled_unix_ms = 1;
+  MoleAvailability power_availability = 2;
+  optional MolePowerSource power_source = 3;
+  optional MoleBatteryBucket battery_bucket = 4;
+  optional MoleBatteryHealth battery_health = 5;
+  MoleAvailability peripheral_availability = 6;
+  repeated MolePeripheralCheck peripheral_checks = 7;
+}
+
+message MolePeripheralCheck {
+  MolePeripheralClass class_code = 1;
+  optional uint32 count = 2;
+  MoleCheckResult result = 3;
+}
+
+message MoleDesktop {
+  int64 sampled_unix_ms = 1;
+  MoleAvailability availability = 2;
+  optional MoleLockState lock_state = 3;
+  optional MoleAssistState assist_state = 4;
+}
+
+message MoleProcesses {
+  int64 sampled_unix_ms = 1;
+  MoleAvailability availability = 2;
+  uint32 profile_revision = 3;
+  optional uint32 managed_count = 4;
+  repeated MoleProcessRow rows = 5;
+}
+
+message MoleProcessRow {
+  uint32 app_alias_id = 1;
+  MoleProcessState state = 2;
+  // Levels 1–4 represent CPU 0–24, 25–49, 50–79, and 80–100 percent.
+  optional MoleResourceBucket cpu = 3;
+  // Levels 1–4 represent RSS 0–63, 64–255, 256–1023, and 1024+ MiB.
+  optional MoleResourceBucket rss = 4;
+}
+
+message MoleTelemetryReceipt {
+  MoleIngestResult result = 1;
+  uint32 schema_version = 2;
+  MoleProcessProfileLease process_profile = 3;
+}
+
+message MoleProcessProfileLease {
+  uint32 revision = 1;
+  MoleProcessProfileMode mode = 2;
+  repeated uint32 app_alias_ids = 3;
+  uint32 valid_for_seconds = 4;
+}
+
+enum MoleAvailability {
+  MOLE_AVAILABILITY_UNSPECIFIED = 0;
+  MOLE_AVAILABILITY_AVAILABLE = 1;
+  MOLE_AVAILABILITY_UNSUPPORTED = 2;
+  MOLE_AVAILABILITY_PERMISSION_DENIED = 3;
+  MOLE_AVAILABILITY_TEMPORARILY_UNAVAILABLE = 4;
+}
+
+enum MolePowerSource {
+  MOLE_POWER_SOURCE_UNSPECIFIED = 0;
+  MOLE_POWER_SOURCE_EXTERNAL = 1;
+  MOLE_POWER_SOURCE_BATTERY = 2;
+  MOLE_POWER_SOURCE_UNKNOWN = 3;
+}
+
+enum MoleBatteryBucket {
+  MOLE_BATTERY_BUCKET_UNSPECIFIED = 0;
+  MOLE_BATTERY_BUCKET_0_19 = 1;
+  MOLE_BATTERY_BUCKET_20_49 = 2;
+  MOLE_BATTERY_BUCKET_50_79 = 3;
+  MOLE_BATTERY_BUCKET_80_100 = 4;
+  MOLE_BATTERY_BUCKET_NOT_APPLICABLE = 5;
+  MOLE_BATTERY_BUCKET_UNKNOWN = 6;
+}
+
+enum MoleBatteryHealth {
+  MOLE_BATTERY_HEALTH_UNSPECIFIED = 0;
+  MOLE_BATTERY_HEALTH_NORMAL = 1;
+  MOLE_BATTERY_HEALTH_DEGRADED = 2;
+  MOLE_BATTERY_HEALTH_UNKNOWN = 3;
+}
+
+enum MolePeripheralClass {
+  MOLE_PERIPHERAL_CLASS_UNSPECIFIED = 0;
+  MOLE_PERIPHERAL_CLASS_PRINTER = 1;
+  MOLE_PERIPHERAL_CLASS_SCANNER = 2;
+  MOLE_PERIPHERAL_CLASS_CARD_READER = 3;
+}
+
+enum MoleCheckResult {
+  MOLE_CHECK_RESULT_UNSPECIFIED = 0;
+  MOLE_CHECK_RESULT_PASS = 1;
+  MOLE_CHECK_RESULT_DEGRADED = 2;
+  MOLE_CHECK_RESULT_FAIL = 3;
+  MOLE_CHECK_RESULT_NOT_APPLICABLE = 4;
+  MOLE_CHECK_RESULT_UNKNOWN = 5;
+}
+
+enum MoleLockState {
+  MOLE_LOCK_STATE_UNSPECIFIED = 0;
+  MOLE_LOCK_STATE_LOCKED = 1;
+  MOLE_LOCK_STATE_UNLOCKED = 2;
+  MOLE_LOCK_STATE_UNKNOWN = 3;
+}
+
+enum MoleAssistState {
+  MOLE_ASSIST_STATE_UNSPECIFIED = 0;
+  MOLE_ASSIST_STATE_ACTIVE = 1;
+  MOLE_ASSIST_STATE_INACTIVE = 2;
+  MOLE_ASSIST_STATE_UNKNOWN = 3;
+}
+
+enum MoleProcessState {
+  MOLE_PROCESS_STATE_UNSPECIFIED = 0;
+  MOLE_PROCESS_STATE_RUNNING = 1;
+  MOLE_PROCESS_STATE_NOT_RUNNING = 2;
+  MOLE_PROCESS_STATE_UNKNOWN = 3;
+}
+
+enum MoleResourceBucket {
+  MOLE_RESOURCE_BUCKET_UNSPECIFIED = 0;
+  MOLE_RESOURCE_BUCKET_LEVEL_1 = 1;
+  MOLE_RESOURCE_BUCKET_LEVEL_2 = 2;
+  MOLE_RESOURCE_BUCKET_LEVEL_3 = 3;
+  MOLE_RESOURCE_BUCKET_LEVEL_4 = 4;
+}
+
+enum MoleIngestResult {
+  MOLE_INGEST_RESULT_UNSPECIFIED = 0;
+  MOLE_INGEST_RESULT_APPLIED = 1;
+  MOLE_INGEST_RESULT_DUPLICATE = 2;
+}
+
+enum MoleProcessProfileMode {
+  MOLE_PROCESS_PROFILE_MODE_UNSPECIFIED = 0;
+  MOLE_PROCESS_PROFILE_MODE_OFF = 1;
+  MOLE_PROCESS_PROFILE_MODE_COUNTS_ONLY = 2;
+  MOLE_PROCESS_PROFILE_MODE_ALIASES = 3;
+}
+
+enum OTAEnvironment {
+  OTA_ENVIRONMENT_UNSPECIFIED = 0;
+  OTA_ENVIRONMENT_FIXTURE = 1;
+  OTA_ENVIRONMENT_NATIVE = 2;
+}
+
+enum OTAAction {
+  OTA_ACTION_UNSPECIFIED = 0;
+  OTA_ACTION_STAGE = 1;
+  OTA_ACTION_APPLY = 2;
+  OTA_ACTION_REBOOT = 3;
+  OTA_ACTION_RECONCILE = 4;
+  OTA_ACTION_RECOVER = 5;
+}
+
+enum OTAReceiptPhase {
+  OTA_RECEIPT_PHASE_UNSPECIFIED = 0;
+  OTA_RECEIPT_PHASE_STAGED = 1;
+  OTA_RECEIPT_PHASE_APPLIED_PENDING_REBOOT = 2;
+  OTA_RECEIPT_PHASE_VERIFYING = 3;
+  OTA_RECEIPT_PHASE_OBSERVED = 4;
+  OTA_RECEIPT_PHASE_RECOVERED = 5;
+  OTA_RECEIPT_PHASE_FAILED = 6;
+  OTA_RECEIPT_PHASE_UNKNOWN = 7;
+  OTA_RECEIPT_PHASE_UNSUPPORTED = 8;
+}
+
+enum OTAReceiptReason {
+  OTA_RECEIPT_REASON_UNSPECIFIED = 0;
+  OTA_RECEIPT_REASON_OK = 1;
+  OTA_RECEIPT_REASON_PREFLIGHT = 2;
+  OTA_RECEIPT_REASON_TRUST = 3;
+  OTA_RECEIPT_REASON_CLOCK = 4;
+  OTA_RECEIPT_REASON_EXPIRED = 5;
+  OTA_RECEIPT_REASON_CANCELLED = 6;
+  OTA_RECEIPT_REASON_INTERRUPTED = 7;
+  OTA_RECEIPT_REASON_UNSUPPORTED = 8;
+}
+
+message OTABinding {
+  string job_id = 1;
+  string attempt_id = 2;
+  string artifact_id = 3;
+  bytes artifact_sha256 = 4;
+  bytes manifest_sha256 = 5;
+  string profile_id = 6;
+  uint32 profile_revision = 7;
+  OTAEnvironment environment = 8;
+  uint32 window_revision = 9;
+  int64 not_before_ms = 10;
+  int64 expires_at_ms = 11;
+  string lease_epoch = 12;
+  bytes frozen_target_digest = 13;
+}
+
+message OTAStage {
+  string artifact_id = 1;
+  uint64 size_bytes = 2;
+}
+
+message OTAApply {
+  bytes challenge = 1;
+}
+
+message OTAReboot {
+  bytes challenge = 1;
+}
+
+message OTAReconcile {
+  string origin_command_id = 1;
+  string previous_boot_ref = 2;
+}
+
+message OTARecover {
+  bytes challenge = 1;
+  string origin_attempt_id = 2;
+}
+
+message OTACommand {
+  OTABinding binding = 1;
+  oneof action {
+    OTAStage stage = 2;
+    OTAApply apply = 3;
+    OTAReboot reboot = 4;
+    OTAReconcile reconcile = 5;
+    OTARecover recover = 6;
+  }
+}
+
+message OTAStepClaim {
+  string device_id = 1;
+  string command_id = 2;
+  string attempt_id = 3;
+  OTAAction action = 4;
+  string lease_epoch = 5;
+  bytes binding_sha256 = 6;
+  bytes challenge = 7;
+}
+
+message OTAStepGrant {
+  string command_id = 1;
+  string attempt_id = 2;
+  OTAAction action = 3;
+  bytes binding_sha256 = 4;
+  string lease_epoch = 5;
+  string grant_serial = 6;
+  int64 issued_at_ms = 7;
+  int64 expires_at_ms = 8;
+  bytes challenge = 9;
+}
+
+message OTAReceipt {
+  OTABinding binding = 1;
+  uint32 sequence = 2;
+  OTAReceiptPhase phase = 3;
+  OTAReceiptReason reason = 4;
+  int64 observed_at_ms = 5;
+  string boot_ref = 6;
+  string observed_system_version = 7;
+  string observed_firmware_version = 8;
+  string origin_command_id = 9;
+  string proof_ref = 10;
+}

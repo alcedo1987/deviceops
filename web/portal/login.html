@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeviceOps 登录</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #21182f;
+    background: #faf8fc;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: clamp(1rem, 5vw, 2rem);
+    background: radial-gradient(ellipse at 50% 18%, #efe8f8, transparent 65%);
+  }
+  .login-card {
+    width: min(100%, 27rem);
+    padding: clamp(1.375rem, 6vw, 2rem);
+    border: 1px solid #e8e0ee;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 1px 3px #21182f0d, 0 18px 50px #21182f12;
+  }
+  .login-header { display: flex; align-items: center; gap: .875rem; margin-bottom: 1.75rem; }
+  .login-mark {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, .375rem);
+    place-content: center;
+    gap: .1875rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    background: #21182f;
+    border-radius: .625rem;
+  }
+  .login-mark span { height: .375rem; border-radius: .09375rem; background: #f9f2ff; }
+  .login-mark span:last-child { background: #b99ae8; }
+  h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; letter-spacing: -.025em; }
+  .login-subtitle { margin: .25rem 0 0; color: #6b6277; font-size: .875rem; }
+  .login-form { display: grid; gap: 1.125rem; }
+  .login-field { display: grid; gap: .375rem; }
+  label { font-size: .875rem; font-weight: 600; }
+  input, button { font: inherit; }
+  .login-field input, .login-form button {
+    width: 100%;
+    min-height: 2.875rem;
+    border-radius: .5rem;
+    padding: .625rem .75rem;
+  }
+  .login-field input { min-width: 0; border: 1px solid #8f849d; background: #fff; color: inherit; }
+  .login-form button {
+    margin-top: .25rem;
+    border: 1px solid transparent;
+    background: #6942af;
+    color: #fff;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .login-form button:hover { background: #583491; }
+  :focus-visible { outline: 2px solid #6942af; outline-offset: 3px; }
+  .login-error {
+    margin: 0 0 1.125rem;
+    padding: .625rem .75rem;
+    border: 1px solid #efbcbe;
+    border-inline-start: .1875rem solid #b33843;
+    border-radius: .5rem;
+    background: #fff2f2;
+    color: #8b211f;
+    font-size: .875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .login-form button { transition: background-color 160ms ease; }
+  }
+</style>
+</head>
+<body>
+<main class="login-card" aria-labelledby="login-title">
+  <header class="login-header">
+    <span class="login-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+    <div>
+      <h1 id="login-title">DeviceOps</h1>
+      <p class="login-subtitle">控制台登录</p>
+    </div>
+  </header>
+  <!--error-->
+  <form method="POST" class="login-form">
+    <div class="login-field">
+      <label for="login-username">用户名</label>
+      <input id="login-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+    </div>
+    <div class="login-field">
+      <label for="login-password">口令</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password">
+    </div>
+    <button type="submit">登录</button>
+  </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "schema":"deviceops.shadow-oracle.v1",
+  "matchingWindowCycles":3,
+  "highPriority":{
+    "target":"fixture-a",
+    "family":"event_burst",
+    "annotation":"An independent fixture oracle labels the second distinct peripheral failure. Tags identify the target and interval only.",
+    "ticksBeforeSiteOffset":[46,251,461,711,951,1211,1851,2711,3441,4931,5171,5981,7861,8871,10301,11901,13431,14511,16691,18191]
+  },
+  "nonActionable":["physical duplicate","recovery health only","stale transport","same identity conflicting evidence","wrong target generation","collector gap"]
+}

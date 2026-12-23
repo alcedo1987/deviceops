@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "deviceops:jarvis.cases.readonly.v1",
+  "catalogId": "deviceops:jarvis.cases.readonly.v1",
+  "protocolVersion": "1.0",
+  "title": "DeviceOps Jarvis read-only case catalog",
+  "components": {
+    "CaseStack": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CaseStack"
+        },
+        "children": {
+          "const": [
+            "suggestions"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ],
+      "allowedParents": [
+        "Surface"
+      ],
+      "allowedChildren": [
+        "CaseSuggestions"
+      ]
+    },
+    "CaseSuggestions": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CaseSuggestions"
+        },
+        "cards": {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "const": "/cards"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        },
+        "notice": {
+          "type": "object",
+          "properties": {
+            "@path": {
+              "const": "/notice"
+            }
+          },
+          "required": [
+            "@path"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "component",
+        "cards",
+        "notice"
+      ],
+      "allowedParents": [
+        "CaseStack"
+      ]
+    }
+  },
+  "functions": {},
+  "$defs": {
+    "anyComponent": {
+      "oneOf": [
+        {
+          "$ref": "#/components/CaseStack"
+        },
+        {
+          "$ref": "#/components/CaseSuggestions"
+        }
+      ]
+    },
+    "anyFunction": false
+  }
+}

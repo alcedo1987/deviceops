@@ -1,0 +1,87 @@
+.artifact-picker-overlay { width: min(72rem, calc(100% - 32px)); }
+.artifact-files-page, .artifact-catalog { display: grid; gap: 10px; min-width: 0; }
+.artifact-files-page > h1 { margin: 0; font-size: clamp(1.3rem, 2.5vw, 1.72rem); }
+.artifact-toolbar, .artifact-actions, .artifact-search {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  min-width: 0;
+}
+.artifact-toolbar:empty { display: none; }
+.artifact-primary, .artifact-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.artifact-primary { border: 1px solid #6942af; background: #6942af; color: #fff; cursor: pointer; }
+.artifact-primary:disabled { opacity: .55; cursor: default; }
+.artifact-primary svg, .artifact-toolbar svg { flex: none; }
+.artifact-grid {
+  display: grid;
+  grid-template-columns: minmax(155px, 21%) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  min-width: 0;
+}
+.artifact-partitions, .artifact-results {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.artifact-partitions [aria-current="true"] { color: #552c91; background: #f0e6fb; }
+.artifact-partitions .shared-org-count { display: none; }
+.artifact-results { container: artifact-results / inline-size; }
+.artifact-search > .shared-picker-field { flex: 1 1 112px; }
+.artifact-hint { margin: 0; color: #554b61; font-size: .82rem; overflow-wrap: anywhere; }
+.artifact-cell { display: grid; align-content: start; gap: 3px; min-width: 0; }
+.artifact-cell strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artifact-cell small { color: #554b61; overflow-wrap: anywhere; }
+.artifact-cell button, .artifact-purpose { justify-self: start; }
+.artifact-cell details { font-size: .84rem; overflow-wrap: anywhere; }
+.artifact-cell details ul { margin: 3px 0 0; padding-inline-start: 1rem; }
+.artifact-purpose { display: inline-flex; padding: 2px 6px; border-radius: 4px; white-space: nowrap; color: #42296d; background: #f1e9fb; font-size: .8rem; }
+.artifact-purpose[data-purpose="ota_firmware"] { color: #724103; background: #fff0d8; }
+.artifact-purpose[data-purpose="device_agent"] { color: #135830; background: #e5f6e9; }
+.artifact-mismatch { display: inline-flex; align-items: center; gap: 6px; font-size: .88rem; }
+.artifact-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
+.artifact-edit-form input[type="file"], .artifact-edit-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  color: #211830;
+  background: #fff;
+  border: 1px solid #d1c8da;
+  border-radius: 6px;
+  font: inherit;
+}
+.artifact-full-field { grid-column: 1 / -1; min-width: 0; }
+.artifact-org-edit, .artifact-digest { display: grid; gap: 6px; min-width: 0; }
+.artifact-digest > div { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.artifact-digest strong { white-space: nowrap; }
+.artifact-actions { justify-content: flex-end; }
+
+@media (max-width: 720px) {
+  .artifact-grid, .artifact-edit-form { grid-template-columns: minmax(0, 1fr); }
+  .artifact-picker-overlay { width: calc(100% - 20px); }
+  .artifact-toolbar button { max-width: 100%; }
+}
+@container artifact-results (max-width: 590px) {
+  .artifact-results .shared-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .artifact-results .shared-table table,
+  .artifact-results .shared-table tbody,
+  .artifact-results .shared-table tr { display: block; }
+  .artifact-results .shared-table tr { border: 1px solid #ece8f1; border-radius: 6px; margin-block: 6px; }
+  .artifact-results .shared-table td { display: grid; grid-template-columns: minmax(4rem, 25%) minmax(0, 1fr); gap: 7px; }
+  .artifact-results .shared-table td:last-child { border-bottom: 0; }
+  .artifact-results .shared-table td::before { content: attr(data-label); color: #544760; font-weight: 600; }
+  .artifact-results .shared-table td > * { max-width: 100%; }
+}

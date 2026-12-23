@@ -1,0 +1,29 @@
+{
+  "profiles": {
+    "linux-x86_64": {
+      "admission": "closed",
+      "arch": "x86_64",
+      "os": "linux",
+      "state": "candidate"
+    },
+    "macos-arm64": {
+      "admission": "closed",
+      "arch": "arm64",
+      "os": "macos",
+      "state": "candidate"
+    },
+    "windows-arm64": {
+      "admission": "closed",
+      "arch": "arm64",
+      "os": "windows",
+      "state": "preview-pending-closure"
+    },
+    "windows-x64": {
+      "admission": "closed",
+      "arch": "x64",
+      "os": "windows",
+      "state": "candidate"
+    }
+  },
+  "schema": "deviceops.p5.wp1.support-matrix.v1"
+}

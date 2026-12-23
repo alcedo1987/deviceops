@@ -1,0 +1,12 @@
+{
+  "DIAG-WP1": "urn:deviceops:fixture:DIAG-WP1",
+  "DIAG-NATIVE": "urn:deviceops:fixture:DIAG-NATIVE",
+  "P2P-NATIVE": "urn:deviceops:fixture:P2P-NATIVE",
+  "P4-TASK": "urn:deviceops:fixture:P4-TASK",
+  "P4-HOLD": "urn:deviceops:fixture:P4-HOLD",
+  "WP2": "urn:deviceops:fixture:WP2",
+  "WP3": "urn:deviceops:fixture:WP3",
+  "WP4": "urn:deviceops:fixture:WP4",
+  "WIN-KITS": "urn:deviceops:fixture:WIN-KITS",
+  "MAC-CLOSE": "urn:deviceops:fixture:MAC-CLOSE"
+}

@@ -1,0 +1,572 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:deviceops:multi-entry:phase2:readonly",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "1.0"
+    },
+    "createSurface": {
+      "type": "object",
+      "properties": {
+        "surfaceId": {
+          "const": "multi-entry-review"
+        },
+        "catalogId": {
+          "const": "deviceops:jarvis.multi-entry.readonly.v1"
+        },
+        "sendDataModel": {
+          "const": false
+        },
+        "components": {
+          "const": [
+            {
+              "id": "root",
+              "component": "MultiEntryBoard",
+              "children": [
+                "phases",
+                "sources",
+                "remote"
+              ]
+            },
+            {
+              "id": "phases",
+              "component": "RecoveryPhases",
+              "data": {
+                "@path": "/phases"
+              }
+            },
+            {
+              "id": "sources",
+              "component": "EntryComparison",
+              "data": {
+                "@path": "/sources"
+              }
+            },
+            {
+              "id": "remote",
+              "component": "RemoteAvailability",
+              "data": {
+                "@path": "/remote"
+              }
+            }
+          ]
+        },
+        "dataModel": {
+          "type": "object",
+          "properties": {
+            "event_id": {
+              "$ref": "#/$defs/event_id"
+            },
+            "scope_epoch": {
+              "$ref": "#/$defs/scope_epoch"
+            },
+            "authority_epoch": {
+              "$ref": "#/$defs/authority_epoch"
+            },
+            "view_revision": {
+              "$ref": "#/$defs/view_revision"
+            },
+            "version": {
+              "$ref": "#/$defs/digest"
+            },
+            "digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "access_epoch": {
+              "$ref": "#/$defs/digest"
+            },
+            "state": {
+              "enum": [
+                "PROPOSED",
+                "APPROVED",
+                "DISPATCHED",
+                "HEALTHY",
+                "HOLD",
+                "EXPIRED"
+              ]
+            },
+            "message": {
+              "$ref": "#/$defs/safeText"
+            },
+            "phases": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "const": "故障立案"
+                    },
+                    "status": {
+                      "$ref": "#/$defs/safeText"
+                    },
+                    "at": {
+                      "type": "string",
+                      "maxLength": 50
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "const": "提案"
+                    },
+                    "status": {
+                      "$ref": "#/$defs/safeText"
+                    },
+                    "at": {
+                      "type": "string",
+                      "maxLength": 50
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "const": "人工批准"
+                    },
+                    "status": {
+                      "$ref": "#/$defs/safeText"
+                    },
+                    "at": {
+                      "type": "string",
+                      "maxLength": 50
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "const": "领取"
+                    },
+                    "status": {
+                      "$ref": "#/$defs/safeText"
+                    },
+                    "at": {
+                      "type": "string",
+                      "maxLength": 50
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "const": "执行回执"
+                    },
+                    "status": {
+                      "$ref": "#/$defs/safeText"
+                    },
+                    "at": {
+                      "type": "string",
+                      "maxLength": 50
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "const": "独立健康"
+                    },
+                    "status": {
+                      "$ref": "#/$defs/safeText"
+                    },
+                    "at": {
+                      "type": "string",
+                      "maxLength": 50
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "minItems": 6,
+              "maxItems": 6,
+              "items": false
+            },
+            "sources": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "$ref": "#/$defs/event_id"
+                    },
+                    "scope_epoch": {
+                      "$ref": "#/$defs/scope_epoch"
+                    },
+                    "authority_epoch": {
+                      "$ref": "#/$defs/authority_epoch"
+                    },
+                    "view_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "kind": {
+                      "const": "recovery"
+                    },
+                    "state": {
+                      "enum": [
+                        "PROPOSED",
+                        "APPROVED",
+                        "DISPATCHED",
+                        "HEALTHY",
+                        "HOLD",
+                        "EXPIRED"
+                      ]
+                    },
+                    "source_id": {
+                      "$ref": "#/$defs/source_id"
+                    },
+                    "source_digest": {
+                      "$ref": "#/$defs/digest"
+                    },
+                    "source_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "frozen": {
+                      "const": 1
+                    },
+                    "healthy": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "scope_epoch",
+                    "authority_epoch",
+                    "view_revision",
+                    "kind",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "$ref": "#/$defs/event_id"
+                    },
+                    "scope_epoch": {
+                      "$ref": "#/$defs/scope_epoch"
+                    },
+                    "authority_epoch": {
+                      "$ref": "#/$defs/authority_epoch"
+                    },
+                    "view_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "kind": {
+                      "const": "cases"
+                    },
+                    "state": {
+                      "enum": [
+                        "UNAVAILABLE",
+                        "NO_ELIGIBLE_CASE",
+                        "APPLICABLE",
+                        "INSPECT"
+                      ]
+                    },
+                    "source_id": {
+                      "$ref": "#/$defs/source_id"
+                    },
+                    "source_digest": {
+                      "$ref": "#/$defs/digest"
+                    },
+                    "source_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "frozen": {
+                      "const": 1
+                    },
+                    "healthy": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "scope_epoch",
+                    "authority_epoch",
+                    "view_revision",
+                    "kind",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "$ref": "#/$defs/event_id"
+                    },
+                    "scope_epoch": {
+                      "$ref": "#/$defs/scope_epoch"
+                    },
+                    "authority_epoch": {
+                      "$ref": "#/$defs/authority_epoch"
+                    },
+                    "view_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "kind": {
+                      "const": "canary"
+                    },
+                    "state": {
+                      "enum": [
+                        "UNAVAILABLE",
+                        "VERIFIED",
+                        "HOLD",
+                        "PENDING"
+                      ]
+                    },
+                    "source_id": {
+                      "$ref": "#/$defs/source_id"
+                    },
+                    "source_digest": {
+                      "$ref": "#/$defs/digest"
+                    },
+                    "source_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "frozen": {
+                      "const": 1
+                    },
+                    "healthy": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "scope_epoch",
+                    "authority_epoch",
+                    "view_revision",
+                    "kind",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "$ref": "#/$defs/event_id"
+                    },
+                    "scope_epoch": {
+                      "$ref": "#/$defs/scope_epoch"
+                    },
+                    "authority_epoch": {
+                      "$ref": "#/$defs/authority_epoch"
+                    },
+                    "view_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "kind": {
+                      "const": "shadow"
+                    },
+                    "state": {
+                      "enum": [
+                        "UNAVAILABLE",
+                        "UNKNOWN",
+                        "ACTIONABLE",
+                        "NEEDS_EVIDENCE",
+                        "RESOLVED"
+                      ]
+                    },
+                    "source_id": {
+                      "$ref": "#/$defs/source_id"
+                    },
+                    "source_digest": {
+                      "$ref": "#/$defs/digest"
+                    },
+                    "source_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "frozen": {
+                      "const": 1
+                    },
+                    "healthy": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "scope_epoch",
+                    "authority_epoch",
+                    "view_revision",
+                    "kind",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "event_id": {
+                      "$ref": "#/$defs/event_id"
+                    },
+                    "scope_epoch": {
+                      "$ref": "#/$defs/scope_epoch"
+                    },
+                    "authority_epoch": {
+                      "$ref": "#/$defs/authority_epoch"
+                    },
+                    "view_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "kind": {
+                      "const": "terminal"
+                    },
+                    "state": {
+                      "enum": [
+                        "PROPOSED",
+                        "APPROVED",
+                        "DISPATCHED",
+                        "HEALTHY",
+                        "HOLD",
+                        "EXPIRED"
+                      ]
+                    },
+                    "source_id": {
+                      "$ref": "#/$defs/source_id"
+                    },
+                    "source_digest": {
+                      "$ref": "#/$defs/digest"
+                    },
+                    "source_revision": {
+                      "$ref": "#/$defs/view_revision"
+                    },
+                    "frozen": {
+                      "const": 1
+                    },
+                    "healthy": {
+                      "const": 1
+                    }
+                  },
+                  "required": [
+                    "event_id",
+                    "scope_epoch",
+                    "authority_epoch",
+                    "view_revision",
+                    "kind",
+                    "state"
+                  ],
+                  "additionalProperties": false
+                }
+              ],
+              "minItems": 5,
+              "maxItems": 5,
+              "items": false
+            },
+            "dashboard_path": {
+              "type": "string",
+              "pattern": "^/dashboard/incidents\\?entry=terminal&event_id=[a-z0-9-]{1,64}&view_revision=[1-9][0-9]{0,15}$"
+            },
+            "remote": {
+              "enum": [
+                "STRICT_RELAY_DISABLED",
+                "DEVICE_OFFLINE",
+                "PROFILE_NOT_ADMITTED",
+                "CAPABILITY_UNAVAILABLE",
+                "INDEPENDENT_SCOPE_REQUIRED"
+              ]
+            }
+          },
+          "required": [
+            "event_id",
+            "scope_epoch",
+            "authority_epoch",
+            "view_revision",
+            "version",
+            "digest",
+            "access_epoch",
+            "state",
+            "message",
+            "phases",
+            "sources",
+            "dashboard_path",
+            "remote"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "surfaceId",
+        "catalogId",
+        "sendDataModel",
+        "components",
+        "dataModel"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "version",
+    "createSurface"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$"
+    },
+    "scope_epoch": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "authority_epoch": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "view_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "safeText": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[^<>]*$"
+    },
+    "source_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_.:-]{1,96}$"
+    }
+  }
+}
