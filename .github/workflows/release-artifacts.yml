@@ -240,8 +240,16 @@ jobs:
           if (-not $vsPath) { throw "Visual Studio with C++ x64 tools not found" }
           $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
           $ninjaDir = Join-Path $vsPath 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja'
-          $cmd = "call `"$vcvars`" x64 && set `"PATH=$ninjaDir;%PATH%`" && pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release\build-windows-kit.ps1 -Version `"$env:VERSION`" -OutDir `"$PWD\dist\windows`""
-          cmd /c $cmd
+          $bat = Join-Path $env:RUNNER_TEMP 'run-win-build.cmd'
+          @"
+          @echo off
+          call "$vcvars" x64 || exit /b 1
+          set "PATH=$ninjaDir;%PATH%"
+          where cl.exe || exit /b 1
+          where ninja.exe || exit /b 1
+          pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release\build-windows-kit.ps1 -Version "$env:VERSION" -OutDir "$PWD\dist\windows"
+          "@ -replace '(?m)^          ', '' | Set-Content -LiteralPath $bat -Encoding ASCII
+          & cmd.exe /c "`"$bat`""
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
