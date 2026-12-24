@@ -10,7 +10,11 @@
 #include <string_view>
 #include <vector>
 
+#if defined(__has_include) && __has_include(<libtorrent/fwd.hpp>)
+#include <libtorrent/fwd.hpp>
+#else
 namespace libtorrent { class torrent_info; }
+#endif
 
 namespace device_agent::managed_p2p {
 
