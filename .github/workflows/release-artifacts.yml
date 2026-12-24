@@ -143,11 +143,10 @@ jobs:
           path: dist/linux/*
           if-no-files-found: error
 
-  windows-kit:
-    name: Windows x64 P2P kit
-    needs: version
+  windows-deps-base:
+    name: Windows x64 vcpkg base cache
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
         with:
@@ -159,13 +158,54 @@ jobs:
           $head = (git -C $env:VCPKG_INSTALLATION_ROOT rev-parse --short HEAD).Trim()
           echo "head=$head" >> $env:GITHUB_OUTPUT
           echo "vcpkg HEAD: $head"
-      - name: Restore vcpkg binary cache
+      - name: Restore vcpkg base binary cache
+        id: base_cache
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}\vcpkg-bincache
-          key: vcpkg-x64-windows-rel-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v1
+          key: vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v2
+          save-always: true
+      - name: Build base Windows x64 dependencies (non-gRPC) via vcpkg
+        if: steps.base_cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheDir = Join-Path $env:RUNNER_TEMP 'vcpkg-bincache'
+          New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+          $env:VCPKG_BINARY_SOURCES = "clear;files,$cacheDir,readwrite"
+          $env:VCPKG_DISABLE_METRICS = "1"
+          $tripletsDir = Join-Path $PWD 'scripts\release\vcpkg-triplets'
+          & (Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe') install `
+            --clean-after-build `
+            "--overlay-triplets=$tripletsDir" `
+            --triplet=x64-windows-rel `
+            --host-triplet=x64-windows-rel `
+            openssl "protobuf[core,libprotoc]" re2 c-ares zlib nlohmann-json "curl[core,openssl]" "libtorrent[core]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  windows-kit:
+    name: Windows x64 P2P kit
+    needs: [version, windows-deps-base]
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Identify vcpkg baseline for binary cache key
+        id: vcpkg_id
+        shell: pwsh
+        run: |
+          $head = (git -C $env:VCPKG_INSTALLATION_ROOT rev-parse --short HEAD).Trim()
+          echo "head=$head" >> $env:GITHUB_OUTPUT
+          echo "vcpkg HEAD: $head"
+      - name: Restore vcpkg full or base binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}\vcpkg-bincache
+          key: vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v2
           restore-keys: |
-            vcpkg-x64-windows-rel-${{ runner.os }}-
+            vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-
           save-always: true
       - name: Install Windows x64 dependencies via vcpkg (Release-only triplet)
         shell: pwsh
@@ -177,10 +217,11 @@ jobs:
           $env:VCPKG_DISABLE_METRICS = "1"
           $tripletsDir = Join-Path $PWD 'scripts\release\vcpkg-triplets'
           & (Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe') install `
+            --clean-after-build `
             "--overlay-triplets=$tripletsDir" `
             --triplet=x64-windows-rel `
             --host-triplet=x64-windows-rel `
-            grpc protobuf openssl libtorrent nlohmann-json "curl[core,openssl]"
+            grpc "protobuf[core,libprotoc]" openssl "libtorrent[core]" nlohmann-json "curl[core,openssl]"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build, test, and package Windows x64 P2P kit
         shell: pwsh
@@ -202,11 +243,127 @@ jobs:
           path: dist/windows/*
           if-no-files-found: error
 
+  android-grpc:
+    name: Android gRPC prebuilt (${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Free disk space on runner
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ -d "$SDK/ndk" ]]; then
+            find "$SDK/ndk" -mindepth 1 -maxdepth 1 ! -name '30.0.14904198' -exec sudo rm -rf {} +
+          fi
+          df -h /
+      - name: Restore Android gRPC prebuilt cache (${{ matrix.abi }})
+        id: grpc_cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            device-agent/android/grpc-android-prebuilt/${{ matrix.abi }}
+            device-agent/android/grpc-android-prebuilt/THIRD_PARTY_LICENSES
+          key: android-grpc-v1.80.0-ndk30.0.14904198-${{ matrix.abi }}-${{ hashFiles('device-agent/scripts/build-grpc-android.sh') }}
+          save-always: true
+      - name: Install Android NDK 30.0.14904198 and build gRPC (${{ matrix.abi }})
+        if: steps.grpc_cache.outputs.cache-hit != 'true'
+        env:
+          ABIS: ${{ matrix.abi }}
+          CLEAN_BUILD_DIR: '1'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential cmake ninja-build curl unzip
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK"
+          SDKMANAGER="$(command -v sdkmanager || ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -n 1)"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK" --channel=3 "ndk;30.0.14904198"
+          bash device-agent/scripts/build-grpc-android.sh
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-grpc-${{ matrix.abi }}
+          path: |
+            device-agent/android/grpc-android-prebuilt/${{ matrix.abi }}
+            device-agent/android/grpc-android-prebuilt/THIRD_PARTY_LICENSES
+          retention-days: 1
+          if-no-files-found: error
+
+  android-libtorrent:
+    name: Android libtorrent prebuilt (${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Free disk space on runner
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ -d "$SDK/ndk" ]]; then
+            find "$SDK/ndk" -mindepth 1 -maxdepth 1 ! -name '30.0.14904198' -exec sudo rm -rf {} +
+          fi
+          df -h /
+      - name: Restore Android libtorrent prebuilt cache (${{ matrix.abi }})
+        id: lt_cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            device-agent/android/libtorrent-android-prebuilt/${{ matrix.abi }}
+            device-agent/android/libtorrent-android-prebuilt/include
+            device-agent/android/libtorrent-android-prebuilt/THIRD_PARTY_LICENSES
+          key: android-libtorrent-v2.0.11-boost1.84.0-ndk30.0.14904198-${{ matrix.abi }}-${{ hashFiles('device-agent/scripts/build-libtorrent-android.sh') }}
+          save-always: true
+      - name: Install Android NDK 30.0.14904198 and build libtorrent (${{ matrix.abi }})
+        if: steps.lt_cache.outputs.cache-hit != 'true'
+        env:
+          ABIS: ${{ matrix.abi }}
+          CLEAN_BUILD_DIR: '1'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential cmake ninja-build rsync curl unzip
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK"
+          SDKMANAGER="$(command -v sdkmanager || ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -n 1)"
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK" --channel=3 "ndk;30.0.14904198"
+          bash device-agent/scripts/build-libtorrent-android.sh
+          df -h /
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-libtorrent-${{ matrix.abi }}
+          path: |
+            device-agent/android/libtorrent-android-prebuilt/${{ matrix.abi }}
+            device-agent/android/libtorrent-android-prebuilt/include
+            device-agent/android/libtorrent-android-prebuilt/THIRD_PARTY_LICENSES
+          retention-days: 1
+          if-no-files-found: error
+
   android-apk:
     name: Android dual-ABI P2P APK
-    needs: version
+    needs: [version, android-grpc, android-libtorrent]
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
         with:
@@ -215,12 +372,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android NDK 30.0.14904198 and CMake 3.22.1
+      - name: Free disk space and install Android NDK 30.0.14904198 and CMake 3.22.1
         run: |
           set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ -d "$SDK/ndk" ]]; then
+            find "$SDK/ndk" -mindepth 1 -maxdepth 1 ! -name '30.0.14904198' -exec sudo rm -rf {} +
+          fi
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends build-essential cmake ninja-build rsync curl unzip
-          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           SDKMANAGER="$(command -v sdkmanager || ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -n 1)"
           set +o pipefail
@@ -231,18 +392,16 @@ jobs:
             "cmake;3.22.1" \
             "platforms;android-34" \
             "build-tools;34.0.0"
-      - name: Restore Android gRPC prebuilt cache
-        uses: actions/cache@v4
+      - uses: actions/download-artifact@v4
         with:
+          pattern: android-grpc-*
           path: device-agent/android/grpc-android-prebuilt
-          key: android-grpc-v1.80.0-ndk30.0.14904198-${{ hashFiles('device-agent/scripts/build-grpc-android.sh') }}
-          save-always: true
-      - name: Restore Android libtorrent prebuilt cache
-        uses: actions/cache@v4
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
         with:
+          pattern: android-libtorrent-*
           path: device-agent/android/libtorrent-android-prebuilt
-          key: android-libtorrent-v2.0.11-boost1.84.0-ndk30.0.14904198-${{ hashFiles('device-agent/scripts/build-libtorrent-android.sh') }}
-          save-always: true
+          merge-multiple: true
       - name: Restore Gradle caches
         uses: actions/cache@v4
         with:
@@ -295,8 +454,20 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: guac-extension
           path: release-stage
-          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-deb
+          path: release-stage
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-kit
+          path: release-stage
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: release-stage
       - name: Generate unified SHA256SUMS.txt
         run: |
           set -euo pipefail

@@ -127,6 +127,7 @@ for ABI in $ABIS; do
     echo "==> Installing to $INSTALL_DIR..."
     cmake --install "$ABI_BUILD_DIR"
 
+    rm -rf "$ABI_BUILD_DIR"
     echo "==> ✅ $ABI done"
 done
 
@@ -150,6 +151,10 @@ for pair in \
         cp "$src" "$LIC_DIR/$dst"
     fi
 done
+
+if [ "${CLEAN_BUILD_DIR:-0}" = "1" ]; then
+    rm -rf "$BUILD_DIR"
+fi
 
 # ─── Verify ────────────────────────────────────────────────
 echo ""

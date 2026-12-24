@@ -302,6 +302,7 @@ EOF
         exit 1
     }
 
+    rm -rf "$LIBTORRENT_BUILD" "$BOOST_INSTALL" "$BUILD_ROOT/boost-header-scan/$ABI"
     echo "==> $ABI done"
 done
 
@@ -315,6 +316,10 @@ if [ -f "$LIBTORRENT_SRC/deps/try_signal/LICENSE" ]; then
 fi
 if [ -f "$BOOST_SRC/LICENSE_1_0.txt" ]; then
     cp "$BOOST_SRC/LICENSE_1_0.txt" "$LIC_DIR/boost/LICENSE_1_0.txt"
+fi
+
+if [ "${CLEAN_BUILD_DIR:-0}" = "1" ]; then
+    rm -rf "$BUILD_ROOT"
 fi
 
 echo ""
