@@ -64,7 +64,11 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_STL=c++_shared", "-DDEVICE_AGENT_JARVIS_RECOVERY=OFF"
+                arguments "-DANDROID_STL=c++_shared", "-DDEVICE_AGENT_JARVIS_RECOVERY=OFF",
+                        "-DDEVICE_AGENT_VERSION=${appVersionName}"
+                if (providers.gradleProperty('deviceOpsVersionName').isPresent()) {
+                    arguments "-DDEVICE_AGENT_RELEASE_BUILD=ON"
+                }
             }
         }
     }

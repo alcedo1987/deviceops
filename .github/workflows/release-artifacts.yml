@@ -129,7 +129,7 @@ jobs:
             docker run --rm -v "$PWD/dist/linux:/pkgs:ro" ubuntu:24.04 bash -lc "
               set -euo pipefail
               DEBIAN_FRONTEND=noninteractive apt-get update -qq
-              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /pkgs/$pkg
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends /pkgs/$pkg
               test \"\$(/usr/bin/device-agent --version)\" = \"device-agent $VERSION\"
               ! ldd /usr/bin/device-agent | grep -q 'not found'
               ldd /usr/bin/device-agent | grep -q 'libtorrent-rasterbar'
@@ -147,7 +147,7 @@ jobs:
     name: Windows x64 P2P kit
     needs: version
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
         with:
@@ -163,10 +163,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}\vcpkg-bincache
-          key: vcpkg-x64-p2p-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v1
+          key: vcpkg-x64-windows-rel-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v1
           restore-keys: |
-            vcpkg-x64-p2p-${{ runner.os }}-
-      - name: Install Windows x64 dependencies via vcpkg
+            vcpkg-x64-windows-rel-${{ runner.os }}-
+          save-always: true
+      - name: Install Windows x64 dependencies via vcpkg (Release-only triplet)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -174,7 +175,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
           $env:VCPKG_BINARY_SOURCES = "clear;files,$cacheDir,readwrite"
           $env:VCPKG_DISABLE_METRICS = "1"
-          & (Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe') install --triplet=x64-windows `
+          $tripletsDir = Join-Path $PWD 'scripts\release\vcpkg-triplets'
+          & (Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe') install `
+            "--overlay-triplets=$tripletsDir" `
+            --triplet=x64-windows-rel `
+            --host-triplet=x64-windows-rel `
             grpc protobuf openssl libtorrent nlohmann-json "curl[core,openssl]"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build, test, and package Windows x64 P2P kit
@@ -201,7 +206,7 @@ jobs:
     name: Android dual-ABI P2P APK
     needs: version
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
         with:
@@ -218,21 +223,26 @@ jobs:
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           SDKMANAGER="$(command -v sdkmanager || ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -n 1)"
-          yes | "$SDKMANAGER" --sdk_root="$SDK" --channel=3 \
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
+          set -o pipefail
+          "$SDKMANAGER" --sdk_root="$SDK" --channel=3 \
             "ndk;30.0.14904198" \
             "cmake;3.22.1" \
             "platforms;android-34" \
-            "build-tools;34.0.0" >/dev/null
+            "build-tools;34.0.0"
       - name: Restore Android gRPC prebuilt cache
         uses: actions/cache@v4
         with:
           path: device-agent/android/grpc-android-prebuilt
           key: android-grpc-v1.80.0-ndk30.0.14904198-${{ hashFiles('device-agent/scripts/build-grpc-android.sh') }}
+          save-always: true
       - name: Restore Android libtorrent prebuilt cache
         uses: actions/cache@v4
         with:
           path: device-agent/android/libtorrent-android-prebuilt
           key: android-libtorrent-v2.0.11-boost1.84.0-ndk30.0.14904198-${{ hashFiles('device-agent/scripts/build-libtorrent-android.sh') }}
+          save-always: true
       - name: Restore Gradle caches
         uses: actions/cache@v4
         with:
@@ -242,6 +252,7 @@ jobs:
           key: android-gradle-8.5-${{ hashFiles('device-agent/android/build.gradle', 'device-agent/android/app/build.gradle', 'device-agent/android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             android-gradle-8.5-
+          save-always: true
       - name: Build, sign, and audit Android P2P APK
         env:
           VERSION: ${{ needs.version.outputs.version }}

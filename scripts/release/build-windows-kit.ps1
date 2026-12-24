@@ -13,6 +13,8 @@
 param(
   [Parameter(Mandatory = $true)][string]$Version,
   [string]$VcpkgRoot = $env:VCPKG_INSTALLATION_ROOT,
+  [string]$Triplet = 'x64-windows-rel',
+  [string]$OverlayTripletsDir = (Join-Path $PSScriptRoot 'vcpkg-triplets'),
   [string]$BuildDir = (Join-Path $PSScriptRoot '..\..\build-win-release'),
   [string]$OutDir = (Join-Path $PSScriptRoot '..\..\dist\windows'),
   [switch]$SkipTests
@@ -29,14 +31,15 @@ if (-not $VcpkgRoot -or -not (Test-Path -LiteralPath $VcpkgRoot -PathType Contai
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $AgentRoot = Join-Path $RepoRoot 'device-agent'
 $ToolchainFile = Join-Path $VcpkgRoot 'scripts\buildsystems\vcpkg.cmake'
-$InstalledDir = Join-Path $VcpkgRoot 'installed\x64-windows'
+$InstalledDir = Join-Path $VcpkgRoot "installed\$Triplet"
 $BinDir = Join-Path $InstalledDir 'bin'
+$OverlayTripletsDir = [System.IO.Path]::GetFullPath($OverlayTripletsDir)
 
 if (-not (Test-Path -LiteralPath $ToolchainFile -PathType Leaf)) {
   throw "vcpkg toolchain file missing: $ToolchainFile"
 }
 if (-not (Test-Path -LiteralPath $BinDir -PathType Container)) {
-  throw "vcpkg x64-windows installed bin directory missing: $BinDir"
+  throw "vcpkg $Triplet installed bin directory missing: $BinDir"
 }
 
 $env:PATH = "$BinDir;$env:PATH"
@@ -57,8 +60,9 @@ Write-Host "==> Configuring Windows x64 P2P release build (version=$Version)"
   -DBUILD_EXAMPLES=OFF `
   -DBUILD_TESTING=ON `
   -DVCPKG_MANIFEST_INSTALL=OFF `
-  -DVCPKG_TARGET_TRIPLET=x64-windows `
-  -DVCPKG_HOST_TRIPLET=x64-windows `
+  "-DVCPKG_OVERLAY_TRIPLETS=$OverlayTripletsDir" `
+  -DVCPKG_TARGET_TRIPLET=$Triplet `
+  -DVCPKG_HOST_TRIPLET=$Triplet `
   "-DCMAKE_TOOLCHAIN_FILE=$ToolchainFile"
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed ($LASTEXITCODE)" }
 
@@ -116,7 +120,7 @@ if (-not $SkipTests) {
     --output-on-failure
   if ($LASTEXITCODE -ne 0) { throw "ctest failed ($LASTEXITCODE)" }
 
-  foreach ($directTest in @('p2p_download_manager_test.exe', 'windows_p2p_download_manager_test.exe', 'p2p_seeding_owner_test.exe', 'network_policy_test.exe', 'p2p_config_store_test.exe', 'rfb_protocol_test.exe')) {
+  foreach ($directTest in @('windows_observability_test.exe', 'capability_manifest_test.exe', 'p2p_download_manager_test.exe', 'windows_p2p_download_manager_test.exe', 'p2p_seeding_owner_test.exe', 'network_policy_test.exe', 'p2p_config_store_test.exe', 'rfb_protocol_test.exe')) {
     $testExe = Join-Path $BuildDir "bin\$directTest"
     Write-Host "  Running $directTest"
     & $testExe
@@ -167,7 +171,7 @@ if ($PortCount -eq 0) {
 
 $VcpkgExe = Join-Path $VcpkgRoot 'vcpkg.exe'
 if (Test-Path -LiteralPath $VcpkgExe -PathType Leaf) {
-  & $VcpkgExe list --triplet=x64-windows | Out-File -FilePath (Join-Path $LicensesDir 'vcpkg-packages.txt') -Encoding utf8
+  & $VcpkgExe list --triplet=$Triplet | Out-File -FilePath (Join-Path $LicensesDir 'vcpkg-packages.txt') -Encoding utf8
 }
 Write-Host "==> Collected $PortCount vcpkg port copyright files"
 
