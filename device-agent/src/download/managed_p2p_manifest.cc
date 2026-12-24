@@ -199,10 +199,15 @@ std::shared_ptr<lt::torrent_info> verify_torrent(const Manifest& m, std::string_
     auto meta = std::make_shared<lt::torrent_info>(lt::span<const char>(bytes.data(), bytes.size()), lt::from_span);
     const auto hashes = meta->info_hashes();
     const auto file = lt::file_index_t(0);
+#if TORRENT_ABI_VERSION >= 4
+    const auto& storage = meta->layout();
+#else
+    const auto& storage = meta->files();
+#endif
     check(hashes.has_v1() && !hashes.has_v2() && hex({hashes.v1.data(), 20}) == m.info_hash &&
-          meta->num_files() == 1 && !(meta->files().file_flags(file) &
+          meta->num_files() == 1 && !(storage.file_flags(file) &
               (lt::file_storage::flag_symlink | lt::file_storage::flag_pad_file)) &&
-          meta->files().file_path(file) == m.name && meta->total_size() == static_cast<std::int64_t>(m.binding.length) &&
+          storage.file_path(file) == m.name && meta->total_size() == static_cast<std::int64_t>(m.binding.length) &&
           meta->piece_length() == static_cast<int>(m.piece_length) &&
           meta->num_pieces() == static_cast<int>(m.pieces.size()), "TORRENT_LAYOUT");
     const auto& seeds = meta->web_seeds();

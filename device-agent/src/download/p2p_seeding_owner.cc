@@ -115,13 +115,28 @@ bool file_readable(const std::string& path) {
     return in.good();
 }
 
+const lt::file_storage& torrent_file_storage(const lt::torrent_info& torrent) {
+#if TORRENT_ABI_VERSION >= 4
+    return torrent.layout();
+#else
+    return torrent.files();
+#endif
+}
+
 std::string candidate_file_path(const P2PSeedCandidate& candidate) {
     if (!candidate.torrent ||
-            candidate.torrent->files().num_files() != 1) {
+            torrent_file_storage(*candidate.torrent).num_files() != 1) {
         return std::string();
     }
-    return candidate.torrent->files().file_path(lt::file_index_t{0},
-                                                candidate.save_path);
+    if (!candidate.renamed_primary_file.empty()) {
+        if (candidate.save_path.empty()) return candidate.renamed_primary_file;
+        const char sep = candidate.save_path.back();
+        return (sep == '/' || sep == '\\')
+            ? candidate.save_path + candidate.renamed_primary_file
+            : candidate.save_path + "/" + candidate.renamed_primary_file;
+    }
+    return torrent_file_storage(*candidate.torrent).file_path(
+        lt::file_index_t{0}, candidate.save_path);
 }
 
 void apply_global_only_peer_class_filter(lt::session& session) {
@@ -458,7 +473,7 @@ void P2PSeedingOwner::tick_admissions(const P2PSeedingPolicy& policy) {
     for (auto& candidate : incoming) {
         const std::string key = candidate.dedupe_key();
         if (!candidate.torrent || key.empty() ||
-                candidate.torrent->files().num_files() != 1) {
+                torrent_file_storage(*candidate.torrent).num_files() != 1) {
             std::lock_guard<std::mutex> lock(mu_);
             ++counters_.add_failed;
             LOG_WARN("P2PSeedingOwner: invalid candidate dropped (non-single-file "
@@ -535,6 +550,9 @@ void P2PSeedingOwner::tick_admissions(const P2PSeedingPolicy& policy) {
         lt::add_torrent_params params;
         params.ti = candidate.torrent;
         params.save_path = candidate.save_path;
+        if (!candidate.renamed_primary_file.empty()) {
+            params.renamed_files[lt::file_index_t{0}] = candidate.renamed_primary_file;
+        }
         params.flags |= lt::torrent_flags::seed_mode;
         lt::error_code ec;
         lt::torrent_handle handle = session_->add_torrent(std::move(params), ec);
