@@ -1,0 +1,37 @@
+# ============================================================
+# Guacamole 远程桌面部署（免构建自制镜像：直接挂载官方镜像 + 发布扩展 JAR）
+# ============================================================
+# 使用官方上游 guacamole/guacamole:1.5.5 与 guacamole/guacd:1.5.5，仅以只读方式挂载
+# 从 Release 下载并核验过 SHA-256 的纯 Apache-2.0 扩展包 deviceops-android-nav.jar。
+#
+# 启动示例:
+#   export GUAC_JSON_SECRET=<32-hex 即 16 字节>        # 与后端 GUAC_JSON_SECRET 一致
+#   export DEVICEOPS_GUAC_EXTENSION_JAR=./deviceops-android-nav.jar
+#   docker compose -f server/deploy/remote-desktop/docker-compose.prebuilt.yml up -d
+# ============================================================
+
+services:
+  guacd:
+    image: guacamole/guacd:1.5.5
+    restart: unless-stopped
+    networks: [rdnet]
+
+  guacamole:
+    image: guacamole/guacamole:1.5.5
+    restart: unless-stopped
+    depends_on: [guacd]
+    ports:
+      - "127.0.0.1:${GUACAMOLE_PORT:-8080}:8080"
+    environment:
+      GUACD_HOSTNAME: guacd
+      GUACD_PORT: "4822"
+      GUACAMOLE_HOME: /opt/deviceops-guacamole
+      JSON_ENABLED: "true"
+      JSON_SECRET_KEY: "${GUAC_JSON_SECRET:?需设置 GUAC_JSON_SECRET(32-hex / 16 字节,与后端一致)}"
+    volumes:
+      - "${DEVICEOPS_GUAC_EXTENSION_JAR:?需指定已校验的 deviceops-android-nav.jar 路径}:/opt/deviceops-guacamole/extensions/deviceops-android-nav.jar:ro"
+    networks: [rdnet]
+
+networks:
+  rdnet:
+    driver: bridge

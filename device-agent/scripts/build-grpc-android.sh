@@ -16,6 +16,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # ─── Config ────────────────────────────────────────────────
+if [ -z "${ANDROID_HOME:-}" ]; then
+    for candidate in "${ANDROID_SDK_ROOT:-}" "$HOME/Library/Android/sdk" "$HOME/Software/Android/SDK" "/usr/local/lib/android/sdk"; do
+        if [ -n "$candidate" ] && [ -d "$candidate" ]; then
+            ANDROID_HOME="$candidate"
+            break
+        fi
+    done
+fi
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 NDK_VERSION="${NDK_VERSION:-30.0.14904198}"
 GRPC_VERSION="${GRPC_VERSION:-v1.80.0}"
@@ -62,13 +70,13 @@ else
 fi
 
 # ─── Patch zlib version script (gz_intmax removed in newer zlib) ──
-for ABI in $ABIS; do
-    ZLIB_MAP="$GRPC_SRC/third_party/zlib/zlib.map"
-    if [ -f "$ZLIB_MAP" ] && grep -q 'gz_intmax' "$ZLIB_MAP"; then
-        echo "==> Patching zlib.map to remove gz_intmax..."
-        sed -i '' '/gz_intmax;/d' "$ZLIB_MAP"
-    fi
-done
+ZLIB_MAP="$GRPC_SRC/third_party/zlib/zlib.map"
+if [ -f "$ZLIB_MAP" ] && grep -q 'gz_intmax' "$ZLIB_MAP"; then
+    echo "==> Patching zlib.map to remove gz_intmax..."
+    tmp_map="${ZLIB_MAP}.tmp"
+    grep -v 'gz_intmax;' "$ZLIB_MAP" > "$tmp_map"
+    mv "$tmp_map" "$ZLIB_MAP"
+fi
 
 # ─── Build for each ABI ───────────────────────────────────
 for ABI in $ABIS; do
@@ -120,6 +128,27 @@ for ABI in $ABIS; do
     cmake --install "$ABI_BUILD_DIR"
 
     echo "==> ✅ $ABI done"
+done
+
+# ─── Collect upstream third-party license notices ─────────
+LIC_DIR="$INSTALL_BASE/THIRD_PARTY_LICENSES"
+rm -rf "$LIC_DIR"
+mkdir -p "$LIC_DIR"
+for pair in \
+    "grpc/LICENSE:LICENSE" \
+    "grpc/NOTICE.txt:NOTICE.txt" \
+    "protobuf/LICENSE:third_party/protobuf/LICENSE" \
+    "boringssl/LICENSE:third_party/boringssl-with-bazel/src/LICENSE" \
+    "abseil-cpp/LICENSE:third_party/abseil-cpp/LICENSE" \
+    "cares/LICENSE.md:third_party/cares/cares/LICENSE.md" \
+    "re2/LICENSE:third_party/re2/LICENSE" \
+    "zlib/LICENSE:third_party/zlib/LICENSE"; do
+    dst="${pair%%:*}"
+    src="$GRPC_SRC/${pair#*:}"
+    if [ -f "$src" ]; then
+        mkdir -p "$LIC_DIR/$(dirname "$dst")"
+        cp "$src" "$LIC_DIR/$dst"
+    fi
 done
 
 # ─── Verify ────────────────────────────────────────────────

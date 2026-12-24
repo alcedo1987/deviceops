@@ -21,6 +21,8 @@
   输出 zip 路径,默认当前目录 .\device-agent-kit.zip。
 .PARAMETER VcRedistPath
   可选。Microsoft vc_redist.x64.exe 路径；提供后放入 prerequisites/，并写入 SHA256SUMS.txt。
+.PARAMETER LicensesDir
+  可选。第三方与项目许可目录；提供后整体复制到套件 licenses/ 下并写入 SHA256SUMS.txt。
 .EXAMPLE
   .\make-kit.ps1 -AgentDir C:\build\device-agent\Release -AgentVersion 1.2.3 -VcRedistPath C:\deps\vc_redist.x64.exe -OutZip .\device-agent-kit.zip
 .EXAMPLE
@@ -34,7 +36,8 @@ param(
   [switch]$P2P,
   [string]$ScriptDir = $PSScriptRoot,
   [string]$OutZip = ".\device-agent-kit.zip",
-  [string]$VcRedistPath
+  [string]$VcRedistPath,
+  [string]$LicensesDir
 )
 $ErrorActionPreference = 'Stop'
 
@@ -105,6 +108,15 @@ try {
     $prereqDir = Join-Path $stage 'prerequisites'
     New-Item -ItemType Directory -Force -Path $prereqDir | Out-Null
     Copy-Item -LiteralPath $VcRedistPath -Destination (Join-Path $prereqDir "vc_redist.$architecture.exe") -Force
+  }
+
+  if ($LicensesDir) {
+    if (-not (Test-Path -LiteralPath $LicensesDir -PathType Container)) {
+      throw "找不到许可目录: $LicensesDir"
+    }
+    $dstLicenses = Join-Path $stage 'licenses'
+    New-Item -ItemType Directory -Force -Path $dstLicenses | Out-Null
+    Copy-Item -Path (Join-Path $LicensesDir '*') -Destination $dstLicenses -Recurse -Force
   }
 
   $manifestLines = @()

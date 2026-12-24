@@ -1,0 +1,309 @@
+name: Release artifacts
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release SemVer without leading v (e.g. 0.1.0-preview)'
+        required: false
+        default: '0.1.0-preview'
+      version_code:
+        description: 'Android versionCode integer'
+        required: false
+        default: '100'
+      upload_release_tag:
+        description: 'Existing GitHub Draft Release tag to upload assets to (optional, e.g. v0.1.0-preview)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deviceops-release-artifacts-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  version:
+    name: Resolve release version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+    steps:
+      - id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
+          INPUT_UPLOAD_TAG: ${{ inputs.upload_release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" && "$REF_NAME" == v* ]]; then
+            ver="${REF_NAME#v}"
+            rel_tag="$REF_NAME"
+            ver_code="100"
+          elif [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            ver="${INPUT_VERSION:-0.1.0-preview}"
+            rel_tag="${INPUT_UPLOAD_TAG}"
+            ver_code="${INPUT_VERSION_CODE:-100}"
+          else
+            ver="0.1.0-preview"
+            rel_tag=""
+            ver_code="100"
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "version_code=$ver_code" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$rel_tag" >> "$GITHUB_OUTPUT"
+          echo "Resolved version=$ver version_code=$ver_code release_tag=$rel_tag"
+
+  guac-extension:
+    name: Guacamole extension JAR
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Run release script unit tests and build extension JAR
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/release/test_release_scripts.py -v
+          python3 -B scripts/release/build-guac-extension.py \
+            --output "dist/guac/deviceops-android-nav-${VERSION}.jar"
+          GUAC_JSON_SECRET=0123456789abcdef0123456789abcdef \
+          DEVICEOPS_GUAC_EXTENSION_JAR="$PWD/dist/guac/deviceops-android-nav-${VERSION}.jar" \
+            docker compose -f server/deploy/remote-desktop/docker-compose.prebuilt.yml config --quiet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guac-extension
+          path: dist/guac/*
+          if-no-files-found: error
+
+  linux-deb:
+    name: Linux Ubuntu 24.04 dual .deb (P2P)
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Ubuntu 24.04 build and packaging dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            cmake ninja-build build-essential pkg-config dpkg-dev \
+            libgrpc++-dev libprotobuf-dev protobuf-compiler protobuf-compiler-grpc \
+            libtorrent-rasterbar-dev libboost-dev libcurl4-openssl-dev libssl-dev zlib1g-dev \
+            libgtk-4-dev libglib2.0-dev libpipewire-0.3-dev libei-dev \
+            libxcb1-dev libxcb-randr0-dev libxcb-shm0-dev libxcb-xtest0-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libsystemd-dev \
+            xvfb xauth
+      - name: Build, test, and package headless & desktop .deb
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          bash scripts/release/build-linux-deb.sh \
+            --version "$VERSION" \
+            --variant all \
+            --out-dir "$PWD/dist/linux"
+      - name: Smoke-test clean install of both .deb packages in ubuntu:24.04
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          for pkg in "deviceops-agent_${VERSION}_ubuntu24.04_amd64.deb" "deviceops-agent-desktop_${VERSION}_ubuntu24.04_amd64.deb"; do
+            echo "==> Clean container install smoke: $pkg"
+            docker run --rm -v "$PWD/dist/linux:/pkgs:ro" ubuntu:24.04 bash -lc "
+              set -euo pipefail
+              DEBIAN_FRONTEND=noninteractive apt-get update -qq
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq /pkgs/$pkg
+              test \"\$(/usr/bin/device-agent --version)\" = \"device-agent $VERSION\"
+              ! ldd /usr/bin/device-agent | grep -q 'not found'
+              ldd /usr/bin/device-agent | grep -q 'libtorrent-rasterbar'
+              test -f /etc/device-agent/config.example.json
+              test -f /lib/systemd/system/deviceops-agent.service
+            "
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: dist/linux/*
+          if-no-files-found: error
+
+  windows-kit:
+    name: Windows x64 P2P kit
+    needs: version
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Identify vcpkg baseline for binary cache key
+        id: vcpkg_id
+        shell: pwsh
+        run: |
+          $head = (git -C $env:VCPKG_INSTALLATION_ROOT rev-parse --short HEAD).Trim()
+          echo "head=$head" >> $env:GITHUB_OUTPUT
+          echo "vcpkg HEAD: $head"
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}\vcpkg-bincache
+          key: vcpkg-x64-p2p-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v1
+          restore-keys: |
+            vcpkg-x64-p2p-${{ runner.os }}-
+      - name: Install Windows x64 dependencies via vcpkg
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cacheDir = Join-Path $env:RUNNER_TEMP 'vcpkg-bincache'
+          New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+          $env:VCPKG_BINARY_SOURCES = "clear;files,$cacheDir,readwrite"
+          $env:VCPKG_DISABLE_METRICS = "1"
+          & (Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe') install --triplet=x64-windows `
+            grpc protobuf openssl libtorrent nlohmann-json "curl[core,openssl]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build, test, and package Windows x64 P2P kit
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath).Trim()
+          if (-not $vsPath) { throw "Visual Studio with C++ x64 tools not found" }
+          $vcvars = Join-Path $vsPath 'VC\Auxiliary\Build\vcvarsall.bat'
+          $ninjaDir = Join-Path $vsPath 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja'
+          $cmd = "call `"$vcvars`" x64 && set `"PATH=$ninjaDir;%PATH%`" && pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\release\build-windows-kit.ps1 -Version `"$env:VERSION`" -OutDir `"$PWD\dist\windows`""
+          cmd /c $cmd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-kit
+          path: dist/windows/*
+          if-no-files-found: error
+
+  android-apk:
+    name: Android dual-ABI P2P APK
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Android NDK 30.0.14904198 and CMake 3.22.1
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends build-essential cmake ninja-build rsync curl unzip
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -n 1)"
+          yes | "$SDKMANAGER" --sdk_root="$SDK" --channel=3 \
+            "ndk;30.0.14904198" \
+            "cmake;3.22.1" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" >/dev/null
+      - name: Restore Android gRPC prebuilt cache
+        uses: actions/cache@v4
+        with:
+          path: device-agent/android/grpc-android-prebuilt
+          key: android-grpc-v1.80.0-ndk30.0.14904198-${{ hashFiles('device-agent/scripts/build-grpc-android.sh') }}
+      - name: Restore Android libtorrent prebuilt cache
+        uses: actions/cache@v4
+        with:
+          path: device-agent/android/libtorrent-android-prebuilt
+          key: android-libtorrent-v2.0.11-boost1.84.0-ndk30.0.14904198-${{ hashFiles('device-agent/scripts/build-libtorrent-android.sh') }}
+      - name: Restore Gradle caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-gradle-8.5-${{ hashFiles('device-agent/android/build.gradle', 'device-agent/android/app/build.gradle', 'device-agent/android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            android-gradle-8.5-
+      - name: Build, sign, and audit Android P2P APK
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          VERSION_CODE: ${{ needs.version.outputs.version_code }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            umask 077
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/release.p12"
+            export ANDROID_KEYSTORE_TYPE="PKCS12"
+          elif [[ "${{ github.event_name }}" == "push" || -n "${{ needs.version.outputs.release_tag }}" ]]; then
+            echo "ERROR: ANDROID_KEYSTORE_BASE64 secret is required for tagged/release APK builds" >&2
+            exit 1
+          fi
+          bash scripts/release/build-android-apk.sh \
+            --version "$VERSION" \
+            --version-code "$VERSION_CODE" \
+            --out-dir "$PWD/dist/android"
+      - name: Remove temporary signing keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: dist/android/*
+          if-no-files-found: error
+
+  release-bundle:
+    name: Assemble checksums and upload to Draft Release
+    needs: [version, guac-extension, linux-deb, windows-kit, android-apk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-stage
+          merge-multiple: true
+      - name: Generate unified SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          cd release-stage
+          rm -f SHA256SUMS.txt
+          find . -maxdepth 1 -type f ! -name '*.sha256' -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ needs.version.outputs.version }}
+          path: release-stage/*
+          if-no-files-found: error
+      - name: Upload assets to existing Draft Release (never auto-publish)
+        if: github.repository == 'QF1987/deviceops' && needs.version.outputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.version.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,tagName
+          gh release upload "$RELEASE_TAG" release-stage/* --repo "$GITHUB_REPOSITORY" --clobber
