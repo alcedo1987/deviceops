@@ -200,13 +200,13 @@ jobs:
           echo "head=$head" >> $env:GITHUB_OUTPUT
           echo "vcpkg HEAD: $head"
       - name: Restore vcpkg full or base binary cache
-        uses: actions/cache@v4
+        id: full_cache
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}\vcpkg-bincache
           key: vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v2
           restore-keys: |
             vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-
-          save-always: true
       - name: Install Windows x64 dependencies via vcpkg (Release-only triplet)
         shell: pwsh
         run: |
@@ -223,6 +223,12 @@ jobs:
             --host-triplet=x64-windows-rel `
             grpc "protobuf[core,libprotoc]" openssl "libtorrent[core]" nlohmann-json "curl[core,openssl]"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Save full vcpkg binary cache immediately after install
+        if: steps.full_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}\vcpkg-bincache
+          key: vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v2
       - name: Build, test, and package Windows x64 P2P kit
         shell: pwsh
         env:

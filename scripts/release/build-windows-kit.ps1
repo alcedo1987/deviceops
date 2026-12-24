@@ -48,11 +48,13 @@ $BuildDir = [System.IO.Path]::GetFullPath($BuildDir)
 $OutDir = [System.IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Force -Path $BuildDir, $OutDir | Out-Null
 
-Write-Host "==> Configuring Windows x64 P2P release build (version=$Version)"
+Write-Host "==> Configuring Windows x64 P2P release build (version=$Version, triplet=$Triplet)"
 & cmake -S $AgentRoot -B $BuildDir -G Ninja `
   -DCMAKE_BUILD_TYPE=Release `
+  "-DCMAKE_C_COMPILER=cl.exe" `
+  "-DCMAKE_CXX_COMPILER=cl.exe" `
   -DDEVICE_AGENT_RELEASE_BUILD=ON `
-  -DDEVICE_AGENT_VERSION=$Version `
+  "-DDEVICE_AGENT_VERSION=$Version" `
   -DDEVICE_AGENT_BUILD_WINDOWS_AGENT=ON `
   -DDEVICE_AGENT_ENABLE_WINDOWS_P2P=ON `
   -DDEVICE_AGENT_BUILD_WINDOWS_P2P=ON `
@@ -61,8 +63,8 @@ Write-Host "==> Configuring Windows x64 P2P release build (version=$Version)"
   -DBUILD_TESTING=ON `
   -DVCPKG_MANIFEST_INSTALL=OFF `
   "-DVCPKG_OVERLAY_TRIPLETS=$OverlayTripletsDir" `
-  -DVCPKG_TARGET_TRIPLET=$Triplet `
-  -DVCPKG_HOST_TRIPLET=$Triplet `
+  "-DVCPKG_TARGET_TRIPLET=$Triplet" `
+  "-DVCPKG_HOST_TRIPLET=$Triplet" `
   "-DCMAKE_TOOLCHAIN_FILE=$ToolchainFile"
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed ($LASTEXITCODE)" }
 
@@ -171,7 +173,7 @@ if ($PortCount -eq 0) {
 
 $VcpkgExe = Join-Path $VcpkgRoot 'vcpkg.exe'
 if (Test-Path -LiteralPath $VcpkgExe -PathType Leaf) {
-  & $VcpkgExe list --triplet=$Triplet | Out-File -FilePath (Join-Path $LicensesDir 'vcpkg-packages.txt') -Encoding utf8
+  (& $VcpkgExe list) | Where-Object { $_ -like "*:$Triplet*" } | Out-File -FilePath (Join-Path $LicensesDir 'vcpkg-packages.txt') -Encoding utf8
 }
 Write-Host "==> Collected $PortCount vcpkg port copyright files"
 
