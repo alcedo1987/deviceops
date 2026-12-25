@@ -302,12 +302,14 @@ HTTP 服务（管理 API）：
 		}
 		defer configureLabs(cmd, httpSrv, lab)()
 		httpSrv.EnableUnifiedDashboard()
-		// A console installation must not activate an AI provider or open
-		// a read database merely because the browser is available.
-		if lab == "" && os.Getenv("DEVICEOPS_JARVIS_RETRIEVER") == "1" {
+		// Open-source default: enable built-in Jarvis console, retrieval (BM25
+		// fallback until Embedding is configured), Buddy read-only queries (when
+		// deviceops_ro DSN is provided), and hot-swappable LLM settings in formal
+		// Full mode. Operators can opt out with =0 or lock config via env.
+		if lab == "" && os.Getenv("DEVICEOPS_JARVIS_RETRIEVER") != "0" {
 			configureJarvisRetriever(cmd.Context(), httpSrv)
 		}
-		if dsn := os.Getenv("DEVICEOPS_DB_READ_URL"); lab == "" && os.Getenv("DEVICEOPS_JARVIS_BUDDY") == "1" && dsn != "" {
+		if dsn := os.Getenv("DEVICEOPS_DB_READ_URL"); lab == "" && os.Getenv("DEVICEOPS_JARVIS_BUDDY") != "0" && dsn != "" {
 			if reader := openJarvisBuddyReader(cmd.Context(), dsn, Store); reader != nil {
 				defer reader.Close()
 				httpSrv.EnableJarvisBuddy(reader)
@@ -334,7 +336,27 @@ HTTP 服务（管理 API）：
 		if moleIngest && setupGRPCListener == nil {
 			log.Fatal("Mole ingest requires the trusted device TLS listener")
 		}
-		if lab == "" {
+		var jarvisConsoleBootstrapped bool
+		if lab == "" && features.Full && os.Getenv("DEVICEOPS_JARVIS_CONSOLE") != "0" {
+			draftKey, err := loadJarvisDraftPreviewKey()
+			if err != nil {
+				log.Fatal(err)
+			}
+			masterKey, _, err := store.LoadLLMSettingsMasterKey()
+			if err != nil {
+				log.Fatal(err)
+			}
+			locked := os.Getenv("DEVICEOPS_LLM_CONFIG_LOCKED") == "1" ||
+				strings.EqualFold(os.Getenv("DEVICEOPS_LLM_CONFIG_LOCKED"), "true")
+			pgStore, _ := Store.(*store.PGStore)
+			llmMgr := server.NewJarvisLLMManager(httpSrv, pgStore, masterKey, draftKey, locked)
+			httpSrv.ConfigureJarvisLLMManager(llmMgr)
+			llmMgr.Bootstrap(cmd.Context())
+			if pgStore != nil {
+				httpSrv.EnableJarvisAgentChat()
+				jarvisConsoleBootstrapped = true
+			}
+		} else if lab == "" {
 			if err := configureJarvisDraft(httpSrv); err != nil {
 				log.Fatal(err)
 			}
@@ -420,11 +442,18 @@ HTTP 服务（管理 API）：
 		if err != nil {
 			return err
 		}
+		if jarvisConsoleBootstrapped {
+			httpSrv.SetJarvisWorkerEnabled(agentRuntime != nil)
+		}
 		defer func() {
 			if agentRuntime != nil {
 				shutdown, finish := context.WithTimeout(context.Background(), serveShutdownBudget)
 				defer finish()
 				shutdownJarvisAgent(shutdown, httpSrv, agentRuntime, nil)
+			} else if jarvisConsoleBootstrapped {
+				shutdown, finish := context.WithTimeout(context.Background(), serveShutdownBudget)
+				defer finish()
+				httpSrv.CloseJarvisTrace(shutdown)
 			}
 		}()
 		stopOTA, err := startFixtureOTA(cmd.Context(), httpSrv, Store, storageDir, carrierConfig.ca, serveJarvisRecoveryCA, serveSetup.caFile, serveJarvisAgent.ca)

@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from "react";
-import { Activity, Bell, ChevronDown, ChevronRight, FolderOpen, GitBranch, LayoutGrid, ListChecks,
+import { Activity, Bell, ChevronDown, ChevronRight, Cpu, FolderOpen, GitBranch, LayoutGrid, ListChecks,
   Lock, LogOut, Menu, Monitor, PanelLeftClose, PanelLeftOpen, Radio, ShieldCheck, User, UserCircle, Users, Workflow } from "lucide-react";
 import { CommandMenu } from "./CommandMenu.jsx";
 import { AssistantBuddy } from "./AssistantBuddy.jsx";
@@ -10,7 +10,7 @@ import { consoleHref } from "./route.mjs";
 
 const sectionIcons = {
   overview: LayoutGrid, devices: Monitor, release: ListChecks, files: FolderOpen, enrollment: ShieldCheck,
-  alerts: Bell, agent: Workflow, "agent-stats": Activity, events: GitBranch, shadow: Radio, recovery: Activity, canary: Activity,
+  alerts: Bell, agent: Workflow, "agent-stats": Activity, "ai-settings": Cpu, events: GitBranch, shadow: Radio, recovery: Activity, canary: Activity,
   signing: ShieldCheck, organization: GitBranch, people: Users, p2p: Radio, "terminal-policy": ShieldCheck,
   profile: UserCircle,
 };

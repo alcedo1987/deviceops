@@ -104,12 +104,15 @@ func (cfg jarvisAgentServeConfig) open(ctx context.Context, srv *server.Server, 
 		ErrorLog:          log.New(io.Discard, "", 0),
 	}
 	runtime := &jarvisAgentRuntime{listener: listener, http: httpServer, pg: pg, cancel: cancel}
-	caller, plannerErr := jarvisquery.OpenAIToolCallerFromEnv()
-	if plannerErr != nil {
-		log.Print("JARVIS_CONSOLE_PLANNER_CONFIGURATION_UNAVAILABLE")
+	if !srv.HasJarvisLLMManager() {
+		caller, plannerErr := jarvisquery.OpenAIToolCallerFromEnv()
+		if plannerErr != nil {
+			log.Print("JARVIS_CONSOLE_PLANNER_CONFIGURATION_UNAVAILABLE")
+		}
+		srv.EnableJarvisConsolePlanner(jarvisquery.NewConsolePlanner(caller, srv.JarvisRetriever()))
 	}
-	srv.EnableJarvisConsolePlanner(jarvisquery.NewConsolePlanner(caller, srv.JarvisRetriever()))
 	srv.EnableJarvisAgentChat()
+	srv.SetJarvisWorkerEnabled(true)
 	go func() {
 		if err := httpServer.ServeTLS(listener, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			shutdown, finish := context.WithTimeout(context.Background(), serveShutdownBudget)

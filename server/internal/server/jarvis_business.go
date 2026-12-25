@@ -201,8 +201,14 @@ func (a businessJarvis) capabilities(w http.ResponseWriter, r *http.Request) {
 	agentRead := a.server.jarvisAgentStore() != nil && accountCookieDigest(r) != "" && has("agent.thread.read")
 	agentWrite := agentRead && has("agent.thread.write")
 	globalGovernance := view.Scopes["governance.read"].Global
+	aiManage := a.server.jarvisLLMManager() != nil && accountCookieDigest(r) != "" &&
+		view.Scopes["role.manage"].Global && view.Scopes["membership.manage"].Global
 	response := map[string]any{
 		"agent_chat": agentRead, "agent_chat_write": agentWrite,
+		"agent_worker":      agentRead && a.server.jarvisWorkerEnabled.Load(),
+		"ai_settings_manage": aiManage,
+		"planner_mode":      a.server.jarvisPlannerMode(),
+		"embedding_mode":    a.server.jarvisEmbeddingMode(),
 		"recovery": has("governance.read"), "shadow_oncall": has("governance.read"),
 		"incidents": has("governance.read"), "canary": has("governance.read"),
 		"catalog": globalGovernance, "shadow_rules": globalGovernance,

@@ -50,9 +50,15 @@ type openAIEmbedder struct {
 	client   *http.Client
 }
 
+// NewOpenAIEmbedder constructs a validated OpenAI-compatible embedding client.
+// Local model hosts (loopback / host.docker.internal) may omit apiKey.
+func NewOpenAIEmbedder(baseURL, model, apiKey string) (Embedder, error) {
+	return newOpenAIEmbedder(baseURL, model, apiKey)
+}
+
 func newOpenAIEmbedder(baseURL, model, apiKey string) (*openAIEmbedder, error) {
 	endpoint, ok := openAIEndpoint(baseURL, "embeddings")
-	if !ok || !validValue(model, 256) || apiKey == "" && !loopbackHost(endpoint.Hostname()) ||
+	if !ok || !validValue(model, 256) || apiKey == "" && !IsLocalModelHost(endpoint.Hostname()) ||
 		apiKey != "" && (!validValue(apiKey, 4096) || strings.IndexFunc(apiKey, unicode.IsSpace) >= 0) {
 		return nil, errEmbeddingConfig
 	}
@@ -62,7 +68,7 @@ func newOpenAIEmbedder(baseURL, model, apiKey string) (*openAIEmbedder, error) {
 			return nil, errEmbeddingConfig
 		}
 	}
-	if endpoint.Scheme == "http" && endpoint.Hostname() == "localhost" {
+	if endpoint.Scheme == "http" && strings.EqualFold(endpoint.Hostname(), "localhost") {
 		// Bind insecure loopback to a numeric address instead of resolving a
 		// machine-specific hostname or using environment proxy settings.
 		port := endpoint.Port()
@@ -71,18 +77,12 @@ func newOpenAIEmbedder(baseURL, model, apiKey string) (*openAIEmbedder, error) {
 			endpoint.Host = net.JoinHostPort(endpoint.Host, port)
 		}
 	}
-	transport := &http.Transport{ForceAttemptHTTP2: true}
-	if baseline, ok := http.DefaultTransport.(*http.Transport); ok {
-		transport = baseline.Clone()
-	}
-	transport.Proxy = nil
-	transport.MaxResponseHeaderBytes = 32 << 10
 	return &openAIEmbedder{
 		endpoint: endpoint.String(),
 		model:    model,
 		apiKey:   apiKey,
 		client: &http.Client{
-			Transport: transport,
+			Transport: safeModelTransport(),
 			Timeout:   embeddingInitTimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse

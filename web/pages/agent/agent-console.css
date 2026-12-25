@@ -21,7 +21,7 @@
   line-height: 1.18;
 }
 .agent-console-heading p { margin: 7px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
-.agent-console-tags { display: flex; gap: 7px; flex-wrap: wrap; }
+.agent-console-tags { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
 .agent-console-tag {
   padding: 3px 7px;
   border: 1px solid #e3d2fc;
@@ -31,6 +31,34 @@
   font-size: 11px;
   font-weight: 650;
 }
+.agent-console-tag[data-tone="ok"] {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+}
+.agent-console-tag[data-tone="warn"] {
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+}
+.agent-console-settings-link {
+  text-decoration: none;
+  font-size: 12px;
+}
+.agent-console-llm-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
+  color: var(--ink);
+  font-size: 13px;
+}
+.agent-console-llm-banner a { text-decoration: none; flex: none; }
 .agent-console-grid {
   display: grid;
   flex: 1 1 0;

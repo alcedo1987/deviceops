@@ -49,7 +49,7 @@ export function readConsoleModules() {
     recoveryStandalone: enabled("recovery-standalone"),
     releaseReview: enabled("release-review"), shadowOncall: enabled("shadow-oncall"),
     multiEntry: enabled("multi-entry"), management: enabled("management"),
-    businessJarvis: enabled("jarvis-business"), agentChat: enabled("agent-chat"),
+    businessJarvis: enabled("jarvis-business"), agentChat: enabled("agent-chat"), aiSettings: enabled("ai-settings"),
     recovery: !unified || enabled("recovery"), unified, globalConsole: enabled("global"), adminConsole: enabled("admin") };
 }
 

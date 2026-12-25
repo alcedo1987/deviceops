@@ -162,9 +162,19 @@ func (srv *Server) EnableJarvisAgentChat() {
 		srv.jarvisTracePublished.Store(&jarvisTraceSinkValue{sink: sink})
 	}
 	srv.jarvisAgentEnabled.Store(true)
+	srv.jarvisWorkerEnabled.Store(true)
 }
 
-func (srv *Server) DisableJarvisAgentChat() { srv.jarvisAgentEnabled.Store(false) }
+func (srv *Server) DisableJarvisAgentChat() {
+	srv.jarvisAgentEnabled.Store(false)
+	srv.jarvisWorkerEnabled.Store(false)
+}
+
+// SetJarvisWorkerEnabled controls whether the standalone LangGraph investigation
+// worker is deployed. Console chat & native Go queries remain available even when false.
+func (srv *Server) SetJarvisWorkerEnabled(on bool) {
+	srv.jarvisWorkerEnabled.Store(on)
+}
 
 func (srv *Server) currentJarvisTraceSink() TraceSink {
 	if srv.jarvisTraceSink != nil {
@@ -418,6 +428,10 @@ func (srv *Server) handleJarvisAgent(w http.ResponseWriter, r *http.Request) {
 			writeJarvisAgentError(w, err)
 			return
 		}
+	}
+	if route.action == "turns" && !srv.jarvisWorkerEnabled.Load() {
+		writeError(w, http.StatusServiceUnavailable, "WORKER_NOT_CONFIGURED", "独立深度调查 Worker 未部署；基础设备查询、智能问答与操作草稿可直接使用。")
+		return
 	}
 	value, code, err := jarvisAgentAPI(ctx, w, r, st, actor, route)
 	if err != nil {

@@ -16,6 +16,7 @@ export const consoleRoutes = Object.freeze({
   enrollment: ["register", "fast", "credentials"],
   alerts: ["alerts", "logs"],
   ...extensionRoutes,
+  "ai-settings": [],
   organization: ["tree", "dimensions", "labels"],
   people: ["members", "roles", "policies", "audit"],
   operations: ["approvals", "policy"],
@@ -335,6 +336,7 @@ export function canAccessConsoleRoute(route, { identity, capabilities, modules }
   const report = installed.find(item => item.id === view);
   if (report) return modules.reports?.includes(view) === true && hasAction(identity, "device.read");
   if (view === "agent-stats") return modules.agentChat === true && hasGlobalAction(identity, "agent.stats.read");
+  if (view === "ai-settings") return modules.aiSettings === true && hasGlobalAction(identity, "role.manage");
 
   const key = view + ":" + tab;
   const feature = featureTabs[key];

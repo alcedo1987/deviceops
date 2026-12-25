@@ -11,6 +11,7 @@
 
 ## Developer Preview 默认配置迁移
 
+- **AI 控制台与大模型配置**　正式 Full 模式默认开放 Agent 控制台、Jarvis 快查（提供只读角色连接 `DEVICEOPS_DB_READ_URL` 时自动启用）及内置 BM25 检索（分别支持 `DEVICEOPS_JARVIS_CONSOLE=0`、`DEVICEOPS_JARVIS_BUDDY=0`、`DEVICEOPS_JARVIS_RETRIEVER=0` 显式关闭）。控制台保存 API Key 需要 32 字节 Base64 主密钥（`DEVICEOPS_CONFIG_ENCRYPTION_KEY` 或 `DEVICEOPS_CONFIG_ENCRYPTION_KEY_FILE`），以 AES-256-GCM 加密存库。若生产环境通过密钥管理系统注入环境变量并禁止页面修改，请设置 `DEVICEOPS_LLM_CONFIG_LOCKED=1` 并提供 `DEVICEOPS_JARVIS_PLANNER_*` / `DEVICEOPS_JARVIS_EMBEDDING_*`。
 - **PostgreSQL**　普通服务和需要存储的命令取消了内置本地连接串。升级前通过部署环境或密钥管理器注入 `DATABASE_URL`，用应用角色运行 `device-ctl db verify` 后再启动 `device-ctl serve`。缺失或全空白会在连接前报错。首次建库由迁移角色使用 `DEVICEOPS_MIGRATION_DSN` 运行 `device-ctl db migrate`。实验恢复环境仍使用专用 Unix socket 校验。若使用过旧示例口令，请更换并同步应用配置。不要把真实连接串写进仓库。空设备表会填充药房演示数据。
 - **Android**　非配对模式下，无已存地址时默认使用 `http://127.0.0.1:8080`，回环指向设备本身。已保存地址和配对流程保持原有优先级。升级前把局域网 HTTP 地址换成设备信任的 HTTPS 地址，按原装机流程写入 `server_url` 并重启服务。Android 网络安全配置只对 `127.0.0.1` 和 `localhost` 开放明文 HTTP，不含子域。原生 gRPC 仍按既有端口和传输配置运行，不能从此 HTTP 规则推断已启用 gRPC TLS。
 

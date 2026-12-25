@@ -116,13 +116,13 @@ func applyAndRepeatJarvisDraftMigration(t *testing.T, db *sql.DB) {
 	if err := migrations.Apply(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	prior := jarvisDraftMigrationLedger(t, db, 15)
+	prior := jarvisDraftMigrationLedger(t, db, 16)
 	for i, expected := range jarvisDraftFrozenMigrations {
 		migrationAssert(t, db, "frozen migration checksum", `SELECT checksum=$2
 			FROM public.deviceops_schema_migrations WHERE version=$1`, i+1, expected)
 	}
 	migrationAssert(t, db, "exact migration ledger", `SELECT array_agg(version ORDER BY version)
-		=ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15] FROM public.deviceops_schema_migrations`)
+		=ARRAY[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16] FROM public.deviceops_schema_migrations`)
 	const candidate = "014_operation_review.sql"
 	body, err := os.ReadFile(filepath.Join("migrations", candidate))
 	if err != nil {
@@ -138,13 +138,19 @@ func applyAndRepeatJarvisDraftMigration(t *testing.T, db *sql.DB) {
 	}
 	migrationAssert(t, db, "migration 015 checksum and timestamp", `SELECT name='015_operation_domain_generation.sql' AND checksum=$1 AND applied_at IS NOT NULL
 	 FROM public.deviceops_schema_migrations WHERE version=15`, fmt.Sprintf("%x", sha256.Sum256(body15)))
+	body16, err := os.ReadFile(filepath.Join("migrations", "016_jarvis_llm_settings.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	migrationAssert(t, db, "migration 016 checksum and timestamp", `SELECT name='016_jarvis_llm_settings.sql' AND checksum=$1 AND applied_at IS NOT NULL
+	 FROM public.deviceops_schema_migrations WHERE version=16`, fmt.Sprintf("%x", sha256.Sum256(body16)))
 	if err := migrations.Apply(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	if err := migrations.Verify(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	if jarvisDraftMigrationLedger(t, db, 15) != prior {
+	if jarvisDraftMigrationLedger(t, db, 16) != prior {
 		t.Fatal("repeating migration changed the ledger")
 	}
 }

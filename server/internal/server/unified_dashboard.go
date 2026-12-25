@@ -60,7 +60,7 @@ var consoleViewAliases = map[string]consoleRouteAlias{
 // The first tab is the canonical default when the URL omits it. Devices keep
 // their existing optional detail tab, and the React shell owns the root choice.
 var consoleViewTabs = map[string][]string{
-	"overview": nil, "agent": nil, "agent-stats": nil, "events": nil, "recovery": nil, "canary": nil,
+	"overview": nil, "agent": nil, "agent-stats": nil, "ai-settings": nil, "events": nil, "recovery": nil, "canary": nil,
 	"devices":      {"running", "batches", "activity", "capabilities", "terminal-files"},
 	"release":      {"software", "config", "ota"},
 	"files":        {"published", "pulls"},
@@ -317,6 +317,8 @@ func (r consolePageRoute) allowsTab(view store.RBACAuthorityView, modules *recov
 		return has("agent.thread.read")
 	case "agent-stats":
 		return modules != nil && has(store.RBACActionJarvisStatsRead) && view.Scopes[store.RBACActionJarvisStatsRead].Global
+	case "ai-settings":
+		return modules != nil && modules.aiSettings && view.Scopes["role.manage"].Global && view.Scopes["membership.manage"].Global
 	case "events", "recovery", "canary":
 		return has("governance.read")
 	case "signing":
@@ -412,6 +414,8 @@ func (r consolePageRoute) moduleAvailable(view store.RBACAuthorityView, m recove
 	switch r.view {
 	case "agent", "agent-stats":
 		return m.agentChat
+	case "ai-settings":
+		return m.aiSettings
 	case "events":
 		return m.businessJarvis || m.multiEntry
 	case "recovery":

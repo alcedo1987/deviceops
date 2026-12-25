@@ -18,6 +18,13 @@ const shortcuts = [
   ["调查 WIN-REG-03 异常并起草恢复方案", "调查 WIN-REG-03 异常并起草恢复方案"],
 ];
 
+const liveShortcuts = [
+  ["查看离线设备", "查看离线设备"],
+  ["按平台统计设备数量", "按平台统计设备数量"],
+  ["按状态统计设备数量", "按状态统计设备数量"],
+  ["远程连接在线设备", "帮我远程连接一台在线设备"],
+];
+
 const checkpoints = [
   ["触发 / 立案", "记录目标终端"],
   ["LangChain 自主调查", "只读状态和日志"],
@@ -109,7 +116,7 @@ function Turn({ turn }) {
 }
 
 function AgentComposer({ thread, canWrite, canSend, onSend, onRestore, preview, live, focusComposer, heading, busy, isRunning,
-  handoffDraft, setHandoffDraft }) {
+  handoffDraft, setHandoffDraft, agentWorkerEnabled = true, showLiveShortcuts = false }) {
   const [localDraft, setLocalDraft] = useState("");
   const isHandoff = handoffDraft != null;
   const draft = isHandoff ? handoffDraft : localDraft;
@@ -184,8 +191,15 @@ function AgentComposer({ thread, canWrite, canSend, onSend, onRestore, preview, 
           input.current?.focus({ preventScroll: true });
         }}>{label}</button>)}
     </div>}
+    {canWrite && live && showLiveShortcuts && !thread?.archived && <div className="agent-conversation-shortcuts" role="group" aria-label="快捷查询示例">
+      {liveShortcuts.map(([label, value]) => <button className="ops-quiet-button" key={label} type="button" disabled={!enabled}
+        onClick={() => {
+          changeDraft(value);
+          input.current?.focus({ preventScroll: true });
+        }}>{label}</button>)}
+    </div>}
     {(canWrite || isHandoff) && !thread?.archived && <form className="agent-conversation-send" onSubmit={send}>
-      {live && canWrite && <div className="agent-composer-intent">
+      {live && canWrite && agentWorkerEnabled && <div className="agent-composer-intent">
         <button className="ops-quiet-button" type="button" aria-expanded={opsMode}
           disabled={!opsMode && !opsAvailable} onClick={() => { setOpsMode(value => !value); setDraftRecovery(false); }}>
           {opsMode ? "返回设备查询" : "发起设备恢复调查"}
@@ -239,7 +253,8 @@ function visibleMessages(messages, events, runID) {
 export function AgentConversation({ thread, canWrite, canSend, onSend, onRestore, preview = false, focusComposer = false,
   live, run, events, busy, isRunning, onCancel, onOlder, hasOlder, actionFor, onOpenAction, liveRemoteID,
   reportAccessFailure, onRemotePreflight, onBrowseRemote, handoffDraft, setHandoffDraft,
-  queryTurns = noTurns, onQueryAction, queryActionBusy, navigate, canBrowseDevices, actionDrafts, onFeedback, feedbackSessionVersion }) {
+  queryTurns = noTurns, onQueryAction, queryActionBusy, navigate, canBrowseDevices, actionDrafts, onFeedback, feedbackSessionVersion,
+  agentWorkerEnabled = true }) {
   const heading = useRef(null);
   const messages = useRef(null);
   const previousScroll = useRef(null);
@@ -310,6 +325,7 @@ export function AgentConversation({ thread, canWrite, canSend, onSend, onRestore
     </div>
     <AgentComposer key={thread?.id ?? "empty"}
       {...{ thread, canWrite, canSend, onSend, onRestore, preview, live, focusComposer, heading, busy, isRunning,
-        handoffDraft, setHandoffDraft }}/>
+        handoffDraft, setHandoffDraft, agentWorkerEnabled }}
+      showLiveShortcuts={!legacyMessages.length && !queryTurns.length}/>
   </section>;
 }

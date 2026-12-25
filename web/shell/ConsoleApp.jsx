@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import { Workflow } from "lucide-react";
 import { ConsoleNotice } from "../console-layout.jsx";
 import { AlertsLogs } from "../pages/AlertsLogs.jsx";
+import { AISettings } from "../pages/AISettings.jsx";
 import { Distribution } from "../pages/Distribution.jsx";
 import { Enrollment } from "../pages/Enrollment.jsx";
 import { SetupFieldPreview } from "../pages/SetupFieldPreview.jsx";
@@ -71,6 +72,7 @@ function RoutedPage({ route, session, changeURL, reportAccessFailure, groups, pr
     openDesktop={openDesktop} openRemotePicker={openRemotePicker}
     preview={hasGlobalAction(identity, "agent.thread.read") ? agentPreview : undefined}/>;
   if (view === "agent-stats") return <AgentStatsPage scopeSignal={session.scopeSignal} reportAccessFailure={reportAccessFailure}/>;
+  if (view === "ai-settings") return <AISettings session={session} reportAccessFailure={reportAccessFailure} onRefreshSession={session.refresh}/>;
   if (view === "release") return <ReleasePage {...{ tab, params, session, changeURL, reportAccessFailure }} onRemoteDesktop={openDesktop}/>;
   if (view === "files") {
     if (tab !== "pulls") return <Files {...{ session, params, changeURL, reportAccessFailure }}/>;
