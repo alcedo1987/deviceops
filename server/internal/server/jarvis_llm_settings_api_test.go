@@ -137,3 +137,52 @@ func TestJarvisAISettingsLiveProbeLoopbackAndSSRFBlock(t *testing.T) {
 		t.Fatalf("expected INVALID_CONFIG for metadata SSRF, got %+v", res)
 	}
 }
+
+func TestJarvisAISettingsTrustedEnvAndCrossHostKeyGuard(t *testing.T) {
+	t.Setenv("DEVICEOPS_JARVIS_EMBEDDING_ENABLED", "1")
+	t.Setenv("DEVICEOPS_JARVIS_EMBEDDING_BASE_URL", "https://embedder:8444/v1")
+	t.Setenv("DEVICEOPS_JARVIS_EMBEDDING_MODEL", "bge-small-zh-v1.5")
+	t.Setenv("DEVICEOPS_JARVIS_EMBEDDING_API_KEY", "sk-env-embed-1234")
+
+	f, h, _ := stage3Fixture(t, false, false)
+	mgr := NewJarvisLLMManager(f.srv, nil, nil, nil, false)
+	f.srv.ConfigureJarvisLLMManager(mgr)
+	mgr.Bootstrap(t.Context())
+	cookies := stage3Cookies(t, f.store)
+
+	if !mgr.isTrustedEnvBaseURL("embedding", "https://embedder:8444/v1/") {
+		t.Fatal("expected operator env base URL to be trusted")
+	}
+	if mgr.isTrustedEnvBaseURL("embedding", "https://other-private:8444/v1") {
+		t.Fatal("arbitrary private host must NOT be trusted")
+	}
+
+	// Verify use_saved_key does NOT send saved env key to a different host
+	var receivedAuth string
+	otherHost := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedAuth = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"data":[{"index":0,"embedding":[0.6,0.8]}]}`))
+	}))
+	defer otherHost.Close()
+
+	body, _ := json.Marshal(aiSettingsTestRequest{
+		Target:      "embedding",
+		BaseURL:     otherHost.URL + "/v1",
+		Model:       "nomic-embed-text",
+		UseSavedKey: true,
+	})
+	req := httptest.NewRequest(http.MethodPost, jarvisAISettingsTestPath, bytes.NewReader(body))
+	req.Host = "127.0.0.1:8080"
+	req.Header.Set("Origin", "http://127.0.0.1:8080")
+	req.Header.Set("Sec-Fetch-Site", "same-origin")
+	req.AddCookie(cookies["admin"])
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+	if receivedAuth != "" {
+		t.Fatalf("cross-host probe leaked saved Authorization header: %q", receivedAuth)
+	}
+}

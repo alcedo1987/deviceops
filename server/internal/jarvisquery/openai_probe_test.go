@@ -73,6 +73,20 @@ func TestAllowedDialIPPolicy(t *testing.T) {
 			t.Fatalf("allowedDialIP(%q, %q) = %v, want %v", tc.host, tc.ip, got, tc.want)
 		}
 	}
+
+	// Trusted operator-declared env sidecars (e.g. https://embedder:8444/v1)
+	// may dial RFC1918 private IPs while cloud metadata / CGNAT / link-local stay blocked.
+	if allowedDialIP("embedder", netip.MustParseAddr("172.18.0.5")) {
+		t.Fatal("console policy must block private RFC1918 IP for embedder")
+	}
+	if !allowedDialIPWithPolicy("embedder", netip.MustParseAddr("172.18.0.5"), true) {
+		t.Fatal("trusted env policy must allow RFC1918 sidecar IP for embedder")
+	}
+	for _, blocked := range []string{"169.254.169.254", "100.100.100.200", "0.0.0.0", "fe80::1"} {
+		if allowedDialIPWithPolicy("embedder", netip.MustParseAddr(blocked), true) {
+			t.Fatalf("trusted env policy must still block %s", blocked)
+		}
+	}
 }
 
 func TestLocalModelAllowsEmptyAPIKey(t *testing.T) {
