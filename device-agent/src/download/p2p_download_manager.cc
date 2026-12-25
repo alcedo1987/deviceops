@@ -14,7 +14,6 @@
 #include <libtorrent/session.hpp>
 #include <libtorrent/session_params.hpp>
 #include <libtorrent/settings_pack.hpp>
-#include <libtorrent/socket_io.hpp>
 #include <libtorrent/torrent_handle.hpp>
 #include <libtorrent/torrent_flags.hpp>
 #include <libtorrent/torrent_info.hpp>
