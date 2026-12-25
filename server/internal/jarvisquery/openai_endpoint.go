@@ -54,6 +54,10 @@ func IsLocalModelHost(host string) bool {
 //   - Remote endpoints require https:// and reject literal private/link-local/metadata/CGNAT IPs.
 //   - Local model hosts (127.0.0.1, ::1, localhost, host.docker.internal) allow http:// or https://.
 func openAIEndpoint(baseURL string, routes ...string) (*url.URL, bool) {
+	return openAIEndpointWithPolicy(baseURL, false, routes...)
+}
+
+func openAIEndpointWithPolicy(baseURL string, allowTrustedPrivate bool, routes ...string) (*url.URL, bool) {
 	endpoint, err := url.Parse(strings.TrimSpace(baseURL))
 	if err != nil || endpoint.Hostname() == "" || endpoint.User != nil || endpoint.Fragment != "" ||
 		endpoint.RawQuery != "" || endpoint.ForceQuery || endpoint.Opaque != "" {
@@ -72,7 +76,7 @@ func openAIEndpoint(baseURL string, routes ...string) (*url.URL, bool) {
 	}
 	// Reject literal blocked IPs immediately (before any dial attempt).
 	if addr, parseErr := netip.ParseAddr(host); parseErr == nil {
-		if !allowedDialIP(host, addr) {
+		if !allowedDialIPWithPolicy(host, addr, allowTrustedPrivate) {
 			return nil, false
 		}
 	}
@@ -93,6 +97,10 @@ func openAIEndpoint(baseURL string, routes ...string) (*url.URL, bool) {
 }
 
 func allowedDialIP(host string, addr netip.Addr) bool {
+	return allowedDialIPWithPolicy(host, addr, false)
+}
+
+func allowedDialIPWithPolicy(host string, addr netip.Addr, allowTrustedPrivate bool) bool {
 	addr = addr.Unmap()
 	if !addr.IsValid() || addr.IsUnspecified() || addr.IsMulticast() {
 		return false
@@ -111,11 +119,21 @@ func allowedDialIP(host string, addr netip.Addr) bool {
 		// Cloud metadata / link-local / CGNAT / unspecified / multicast are already rejected above.
 		return true
 	}
+	if allowTrustedPrivate && addr.IsPrivate() {
+		// Operator-declared environment endpoints (e.g. internal HTTPS sidecar
+		// https://embedder:8444/v1) may resolve to RFC1918 container networks,
+		// while cloud metadata / link-local / CGNAT / loopback remain blocked.
+		return true
+	}
 	// Remote HTTPS endpoints must resolve strictly to public routable IPs.
 	return !addr.IsLoopback() && !addr.IsPrivate() && !thisNetV4Prefix.Contains(addr)
 }
 
 func safeModelTransport() *http.Transport {
+	return modelTransport(false)
+}
+
+func modelTransport(allowTrustedPrivate bool) *http.Transport {
 	transport := &http.Transport{ForceAttemptHTTP2: true}
 	if baseline, ok := http.DefaultTransport.(*http.Transport); ok {
 		transport = baseline.Clone()
@@ -129,7 +147,7 @@ func safeModelTransport() *http.Transport {
 			return nil, errBlockedEndpoint
 		}
 		if addr, parseErr := netip.ParseAddr(host); parseErr == nil {
-			if !allowedDialIP(host, addr) {
+			if !allowedDialIPWithPolicy(host, addr, allowTrustedPrivate) {
 				return nil, errBlockedEndpoint
 			}
 			return dialer.DialContext(ctx, network, net.JoinHostPort(addr.Unmap().String(), port))
@@ -141,7 +159,7 @@ func safeModelTransport() *http.Transport {
 		var verified []string
 		for _, ip := range ips {
 			addr, ok := netip.AddrFromSlice(ip.IP)
-			if !ok || !allowedDialIP(host, addr) {
+			if !ok || !allowedDialIPWithPolicy(host, addr, allowTrustedPrivate) {
 				return nil, errBlockedEndpoint
 			}
 			verified = append(verified, addr.Unmap().String())
@@ -161,12 +179,22 @@ func safeModelTransport() *http.Transport {
 
 // ValidateOpenAIConfig validates a planner or embedding configuration without making network calls.
 func ValidateOpenAIConfig(kind, baseURL, model, apiKey string) error {
+	return validateOpenAIConfigWithPolicy(kind, baseURL, model, apiKey, false)
+}
+
+// ValidateTrustedOpenAIConfig validates an operator-declared environment endpoint
+// that is permitted to target RFC1918 private sidecars over HTTPS.
+func ValidateTrustedOpenAIConfig(kind, baseURL, model, apiKey string) error {
+	return validateOpenAIConfigWithPolicy(kind, baseURL, model, apiKey, true)
+}
+
+func validateOpenAIConfigWithPolicy(kind, baseURL, model, apiKey string, allowTrustedPrivate bool) error {
 	switch kind {
 	case "planner":
-		_, err := newOpenAIToolCaller(baseURL, model, apiKey)
+		_, err := newOpenAIToolCallerWithPolicy(baseURL, model, apiKey, allowTrustedPrivate)
 		return err
 	case "embedding":
-		_, err := newOpenAIEmbedder(baseURL, model, apiKey)
+		_, err := newOpenAIEmbedderWithPolicy(baseURL, model, apiKey, allowTrustedPrivate)
 		return err
 	default:
 		return errPlannerConfig
@@ -175,7 +203,16 @@ func ValidateOpenAIConfig(kind, baseURL, model, apiKey string) error {
 
 // ProbeOpenAIChat tests connectivity and credentials against an OpenAI-compatible chat endpoint.
 func ProbeOpenAIChat(ctx context.Context, baseURL, model, apiKey string) ProbeResult {
-	caller, err := newOpenAIToolCaller(baseURL, model, apiKey)
+	return probeOpenAIChatWithPolicy(ctx, baseURL, model, apiKey, false)
+}
+
+// ProbeTrustedOpenAIChat probes an operator-declared environment chat endpoint.
+func ProbeTrustedOpenAIChat(ctx context.Context, baseURL, model, apiKey string) ProbeResult {
+	return probeOpenAIChatWithPolicy(ctx, baseURL, model, apiKey, true)
+}
+
+func probeOpenAIChatWithPolicy(ctx context.Context, baseURL, model, apiKey string, allowTrustedPrivate bool) ProbeResult {
+	caller, err := newOpenAIToolCallerWithPolicy(baseURL, model, apiKey, allowTrustedPrivate)
 	if err != nil {
 		return ProbeResult{OK: false, ErrorCode: "INVALID_CONFIG", Message: "模型配置无效：远程地址须为 https:// 且必填 API Key；本地模型仅支持 127.0.0.1 / localhost / host.docker.internal。"}
 	}
@@ -239,7 +276,16 @@ func probeOpenAIChatClient(ctx context.Context, caller *openAIToolCaller) ProbeR
 
 // ProbeOpenAIEmbedding tests connectivity and vector output against an OpenAI-compatible embedding endpoint.
 func ProbeOpenAIEmbedding(ctx context.Context, baseURL, model, apiKey string) ProbeResult {
-	embedder, err := newOpenAIEmbedder(baseURL, model, apiKey)
+	return probeOpenAIEmbeddingWithPolicy(ctx, baseURL, model, apiKey, false)
+}
+
+// ProbeTrustedOpenAIEmbedding probes an operator-declared environment embedding endpoint.
+func ProbeTrustedOpenAIEmbedding(ctx context.Context, baseURL, model, apiKey string) ProbeResult {
+	return probeOpenAIEmbeddingWithPolicy(ctx, baseURL, model, apiKey, true)
+}
+
+func probeOpenAIEmbeddingWithPolicy(ctx context.Context, baseURL, model, apiKey string, allowTrustedPrivate bool) ProbeResult {
+	embedder, err := newOpenAIEmbedderWithPolicy(baseURL, model, apiKey, allowTrustedPrivate)
 	if err != nil {
 		return ProbeResult{OK: false, ErrorCode: "INVALID_CONFIG", Message: "Embedding 配置无效：远程地址须为 https:// 且必填 API Key；本地服务仅支持 127.0.0.1 / localhost / host.docker.internal。"}
 	}

@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -245,12 +246,49 @@ func effectiveFromRecord(rec store.JarvisLLMSettingsRecord) jarvisLLMEffective {
 	}
 }
 
+func normalizedBaseURL(raw string) string {
+	return strings.TrimRight(strings.TrimSpace(raw), "/")
+}
+
+func sameOriginBaseURL(a, b string) bool {
+	ua, errA := url.Parse(strings.TrimSpace(a))
+	ub, errB := url.Parse(strings.TrimSpace(b))
+	if errA != nil || errB != nil || ua.Hostname() == "" || ub.Hostname() == "" {
+		return false
+	}
+	return strings.EqualFold(ua.Scheme, ub.Scheme) &&
+		strings.EqualFold(ua.Hostname(), ub.Hostname()) &&
+		ua.Port() == ub.Port()
+}
+
+func (m *JarvisLLMManager) isTrustedEnvBaseURL(target, baseURL string) bool {
+	want := normalizedBaseURL(baseURL)
+	if want == "" {
+		return false
+	}
+	var seed string
+	if target == "embedding" {
+		seed = normalizedBaseURL(m.envSeed.EmbeddingBaseURL)
+	} else {
+		seed = normalizedBaseURL(m.envSeed.PlannerBaseURL)
+	}
+	return seed != "" && strings.EqualFold(want, seed)
+}
+
 func (m *JarvisLLMManager) applyEffective(ctx context.Context, cfg jarvisLLMEffective) (warnings []string) {
 	// 1. Update Retriever first so ConsolePlanner binds the freshest retriever.
 	embeddingActive := false
 	embeddingMode := "bm25_fallback"
 	if cfg.EmbeddingEnabled {
-		embedder, err := jarvisquery.NewOpenAIEmbedder(cfg.EmbeddingBaseURL, cfg.EmbeddingModel, cfg.EmbeddingAPIKey)
+		var (
+			embedder jarvisquery.Embedder
+			err      error
+		)
+		if m.isTrustedEnvBaseURL("embedding", cfg.EmbeddingBaseURL) {
+			embedder, err = jarvisquery.NewTrustedOpenAIEmbedder(cfg.EmbeddingBaseURL, cfg.EmbeddingModel, cfg.EmbeddingAPIKey)
+		} else {
+			embedder, err = jarvisquery.NewOpenAIEmbedder(cfg.EmbeddingBaseURL, cfg.EmbeddingModel, cfg.EmbeddingAPIKey)
+		}
 		if err != nil {
 			log.Print("JARVIS_EMBEDDING_CONFIGURATION_UNAVAILABLE")
 			m.server.EnableJarvisRetriever(jarvisquery.NewBM25FallbackRetriever("configuration_failed"))
@@ -278,7 +316,15 @@ func (m *JarvisLLMManager) applyEffective(ctx context.Context, cfg jarvisLLMEffe
 	plannerActive := false
 	plannerMode := "rule_fallback"
 	if cfg.PlannerEnabled {
-		c, err := jarvisquery.NewOpenAIToolCaller(cfg.PlannerBaseURL, cfg.PlannerModel, cfg.PlannerAPIKey)
+		var (
+			c   jarvisquery.ToolCaller
+			err error
+		)
+		if m.isTrustedEnvBaseURL("planner", cfg.PlannerBaseURL) {
+			c, err = jarvisquery.NewTrustedOpenAIToolCaller(cfg.PlannerBaseURL, cfg.PlannerModel, cfg.PlannerAPIKey)
+		} else {
+			c, err = jarvisquery.NewOpenAIToolCaller(cfg.PlannerBaseURL, cfg.PlannerModel, cfg.PlannerAPIKey)
+		}
 		if err != nil {
 			log.Print("JARVIS_CONSOLE_PLANNER_CONFIGURATION_UNAVAILABLE")
 			warnings = append(warnings, "对话与规划模型配置未生效，已保持内置规则模式。")
@@ -547,24 +593,60 @@ func (srv *Server) handlePutJarvisAISettings(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
+	writePlannerKey := req.Planner.APIKey
+	keepPlannerKey := req.Planner.APIKey == "" && !req.Planner.ClearAPIKey
 	effPlannerKey := req.Planner.APIKey
 	if effPlannerKey == "" && !req.Planner.ClearAPIKey {
-		effPlannerKey = curRec.PlannerAPIKey
+		if curRec.PlannerAPIKey != "" {
+			if sameOriginBaseURL(req.Planner.BaseURL, curRec.PlannerBaseURL) {
+				effPlannerKey = curRec.PlannerAPIKey
+			} else {
+				keepPlannerKey = false
+			}
+		} else if mgr.envSeed.PlannerAPIKey != "" && mgr.isTrustedEnvBaseURL("planner", req.Planner.BaseURL) {
+			effPlannerKey = mgr.envSeed.PlannerAPIKey
+			writePlannerKey = mgr.envSeed.PlannerAPIKey
+			keepPlannerKey = false
+		}
 	}
+	writeEmbeddingKey := req.Embedding.APIKey
+	keepEmbeddingKey := req.Embedding.APIKey == "" && !req.Embedding.ClearAPIKey
 	effEmbeddingKey := req.Embedding.APIKey
 	if effEmbeddingKey == "" && !req.Embedding.ClearAPIKey {
-		effEmbeddingKey = curRec.EmbeddingAPIKey
+		if curRec.EmbeddingAPIKey != "" {
+			if sameOriginBaseURL(req.Embedding.BaseURL, curRec.EmbeddingBaseURL) {
+				effEmbeddingKey = curRec.EmbeddingAPIKey
+			} else {
+				keepEmbeddingKey = false
+			}
+		} else if mgr.envSeed.EmbeddingAPIKey != "" && mgr.isTrustedEnvBaseURL("embedding", req.Embedding.BaseURL) {
+			effEmbeddingKey = mgr.envSeed.EmbeddingAPIKey
+			writeEmbeddingKey = mgr.envSeed.EmbeddingAPIKey
+			keepEmbeddingKey = false
+		}
 	}
 
 	if req.Planner.Enabled {
-		if err := jarvisquery.ValidateOpenAIConfig("planner", req.Planner.BaseURL, req.Planner.Model, effPlannerKey); err != nil {
-			writeError(w, http.StatusBadRequest, "INVALID_PLANNER_CONFIG", "对话与规划模型配置无效：远程地址须为 https:// 且必填 API Key；本地模型支持 http://127.0.0.1 或 http://host.docker.internal。")
+		var valErr error
+		if mgr.isTrustedEnvBaseURL("planner", req.Planner.BaseURL) {
+			valErr = jarvisquery.ValidateTrustedOpenAIConfig("planner", req.Planner.BaseURL, req.Planner.Model, effPlannerKey)
+		} else {
+			valErr = jarvisquery.ValidateOpenAIConfig("planner", req.Planner.BaseURL, req.Planner.Model, effPlannerKey)
+		}
+		if valErr != nil {
+			writeError(w, http.StatusBadRequest, "INVALID_PLANNER_CONFIG", "对话与规划模型配置无效：远程地址须为 https:// 且必填 API Key；切换供应商时请重新填写 API Key；本地模型支持 http://127.0.0.1 或 http://host.docker.internal。")
 			return
 		}
 	}
 	if req.Embedding.Enabled {
-		if err := jarvisquery.ValidateOpenAIConfig("embedding", req.Embedding.BaseURL, req.Embedding.Model, effEmbeddingKey); err != nil {
-			writeError(w, http.StatusBadRequest, "INVALID_EMBEDDING_CONFIG", "Embedding 配置无效：远程地址须为 https:// 且必填 API Key；本地模型支持 http://127.0.0.1 或 http://host.docker.internal。")
+		var valErr error
+		if mgr.isTrustedEnvBaseURL("embedding", req.Embedding.BaseURL) {
+			valErr = jarvisquery.ValidateTrustedOpenAIConfig("embedding", req.Embedding.BaseURL, req.Embedding.Model, effEmbeddingKey)
+		} else {
+			valErr = jarvisquery.ValidateOpenAIConfig("embedding", req.Embedding.BaseURL, req.Embedding.Model, effEmbeddingKey)
+		}
+		if valErr != nil {
+			writeError(w, http.StatusBadRequest, "INVALID_EMBEDDING_CONFIG", "Embedding 配置无效：远程地址须为 https:// 且必填 API Key；切换供应商时请重新填写 API Key；本地模型支持 http://127.0.0.1 或 http://host.docker.internal。")
 			return
 		}
 	}
@@ -575,15 +657,15 @@ func (srv *Server) handlePutJarvisAISettings(w http.ResponseWriter, r *http.Requ
 		PlannerProvider:   req.Planner.Provider,
 		PlannerBaseURL:    req.Planner.BaseURL,
 		PlannerModel:      req.Planner.Model,
-		PlannerAPIKey:     req.Planner.APIKey,
-		KeepPlannerKey:    req.Planner.APIKey == "" && !req.Planner.ClearAPIKey,
+		PlannerAPIKey:     writePlannerKey,
+		KeepPlannerKey:    keepPlannerKey,
 		ClearPlannerKey:   req.Planner.ClearAPIKey,
 		EmbeddingEnabled:  req.Embedding.Enabled,
 		EmbeddingProvider: req.Embedding.Provider,
 		EmbeddingBaseURL:  req.Embedding.BaseURL,
 		EmbeddingModel:    req.Embedding.Model,
-		EmbeddingAPIKey:   req.Embedding.APIKey,
-		KeepEmbeddingKey:  req.Embedding.APIKey == "" && !req.Embedding.ClearAPIKey,
+		EmbeddingAPIKey:   writeEmbeddingKey,
+		KeepEmbeddingKey:  keepEmbeddingKey,
 		ClearEmbeddingKey: req.Embedding.ClearAPIKey,
 		ActorID:           u.ID,
 		ActorUsername:     u.Username,
@@ -637,9 +719,13 @@ func (srv *Server) handleTestJarvisAISettings(w http.ResponseWriter, r *http.Req
 	if apiKey == "" && req.UseSavedKey {
 		mgr.mu.RLock()
 		if req.Target == "planner" {
-			apiKey = mgr.active.PlannerAPIKey
+			if sameOriginBaseURL(req.BaseURL, mgr.active.PlannerBaseURL) {
+				apiKey = mgr.active.PlannerAPIKey
+			}
 		} else {
-			apiKey = mgr.active.EmbeddingAPIKey
+			if sameOriginBaseURL(req.BaseURL, mgr.active.EmbeddingBaseURL) {
+				apiKey = mgr.active.EmbeddingAPIKey
+			}
 		}
 		mgr.mu.RUnlock()
 		if apiKey == "" && mgr.pg != nil && len(mgr.masterKey) == 32 {
@@ -647,9 +733,9 @@ func (srv *Server) handleTestJarvisAISettings(w http.ResponseWriter, r *http.Req
 			rec, recErr := mgr.pg.GetJarvisLLMSettings(ctx, mgr.masterKey)
 			cancel()
 			if recErr == nil {
-				if req.Target == "planner" {
+				if req.Target == "planner" && sameOriginBaseURL(req.BaseURL, rec.PlannerBaseURL) {
 					apiKey = rec.PlannerAPIKey
-				} else {
+				} else if req.Target == "embedding" && sameOriginBaseURL(req.BaseURL, rec.EmbeddingBaseURL) {
 					apiKey = rec.EmbeddingAPIKey
 				}
 			}
@@ -658,12 +744,21 @@ func (srv *Server) handleTestJarvisAISettings(w http.ResponseWriter, r *http.Req
 
 	var result jarvisquery.ProbeResult
 	var auditAction string
+	trustedEnv := mgr.isTrustedEnvBaseURL(req.Target, req.BaseURL)
 	if req.Target == "planner" {
 		auditAction = "test_planner"
-		result = jarvisquery.ProbeOpenAIChat(r.Context(), req.BaseURL, req.Model, apiKey)
+		if trustedEnv {
+			result = jarvisquery.ProbeTrustedOpenAIChat(r.Context(), req.BaseURL, req.Model, apiKey)
+		} else {
+			result = jarvisquery.ProbeOpenAIChat(r.Context(), req.BaseURL, req.Model, apiKey)
+		}
 	} else {
 		auditAction = "test_embedding"
-		result = jarvisquery.ProbeOpenAIEmbedding(r.Context(), req.BaseURL, req.Model, apiKey)
+		if trustedEnv {
+			result = jarvisquery.ProbeTrustedOpenAIEmbedding(r.Context(), req.BaseURL, req.Model, apiKey)
+		} else {
+			result = jarvisquery.ProbeOpenAIEmbedding(r.Context(), req.BaseURL, req.Model, apiKey)
+		}
 	}
 
 	if mgr.pg != nil {

@@ -23,16 +23,17 @@ var (
 )
 
 // OpenAIEmbedderFromEnv keeps embedding opt-in independent of the planner
-// and accepts unauthenticated OpenAI-compatible loopback services.
+// and accepts operator-configured HTTPS sidecars as well as loopback services.
 func OpenAIEmbedderFromEnv() (Embedder, error) {
 	switch os.Getenv("DEVICEOPS_JARVIS_EMBEDDING_ENABLED") {
 	case "", "0":
 		return nil, nil
 	case "1":
-		e, err := newOpenAIEmbedder(
+		e, err := newOpenAIEmbedderWithPolicy(
 			os.Getenv("DEVICEOPS_JARVIS_EMBEDDING_BASE_URL"),
 			os.Getenv("DEVICEOPS_JARVIS_EMBEDDING_MODEL"),
 			os.Getenv("DEVICEOPS_JARVIS_EMBEDDING_API_KEY"),
+			true,
 		)
 		if err != nil {
 			return nil, err
@@ -53,11 +54,21 @@ type openAIEmbedder struct {
 // NewOpenAIEmbedder constructs a validated OpenAI-compatible embedding client.
 // Local model hosts (loopback / host.docker.internal) may omit apiKey.
 func NewOpenAIEmbedder(baseURL, model, apiKey string) (Embedder, error) {
-	return newOpenAIEmbedder(baseURL, model, apiKey)
+	return newOpenAIEmbedderWithPolicy(baseURL, model, apiKey, false)
+}
+
+// NewTrustedOpenAIEmbedder constructs an embedding client for an operator-declared
+// environment endpoint that may resolve to RFC1918 private container networks over HTTPS.
+func NewTrustedOpenAIEmbedder(baseURL, model, apiKey string) (Embedder, error) {
+	return newOpenAIEmbedderWithPolicy(baseURL, model, apiKey, true)
 }
 
 func newOpenAIEmbedder(baseURL, model, apiKey string) (*openAIEmbedder, error) {
-	endpoint, ok := openAIEndpoint(baseURL, "embeddings")
+	return newOpenAIEmbedderWithPolicy(baseURL, model, apiKey, false)
+}
+
+func newOpenAIEmbedderWithPolicy(baseURL, model, apiKey string, allowTrustedPrivate bool) (*openAIEmbedder, error) {
+	endpoint, ok := openAIEndpointWithPolicy(baseURL, allowTrustedPrivate, "embeddings")
 	if !ok || !validValue(model, 256) || apiKey == "" && !IsLocalModelHost(endpoint.Hostname()) ||
 		apiKey != "" && (!validValue(apiKey, 4096) || strings.IndexFunc(apiKey, unicode.IsSpace) >= 0) {
 		return nil, errEmbeddingConfig
@@ -82,7 +93,7 @@ func newOpenAIEmbedder(baseURL, model, apiKey string) (*openAIEmbedder, error) {
 		model:    model,
 		apiKey:   apiKey,
 		client: &http.Client{
-			Transport: safeModelTransport(),
+			Transport: modelTransport(allowTrustedPrivate),
 			Timeout:   embeddingInitTimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse

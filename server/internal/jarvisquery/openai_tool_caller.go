@@ -32,10 +32,11 @@ func OpenAIToolCallerFromEnv() (ToolCaller, error) {
 	case "", "0":
 		return nil, nil
 	case "1":
-		caller, err := newOpenAIToolCaller(
+		caller, err := newOpenAIToolCallerWithPolicy(
 			os.Getenv("DEVICEOPS_JARVIS_PLANNER_BASE_URL"),
 			os.Getenv("DEVICEOPS_JARVIS_PLANNER_MODEL"),
 			os.Getenv("DEVICEOPS_JARVIS_PLANNER_API_KEY"),
+			true,
 		)
 		if err != nil {
 			return nil, err
@@ -57,11 +58,21 @@ type openAIToolCaller struct {
 // NewOpenAIToolCaller constructs a validated OpenAI-compatible planner client.
 // Local model hosts (loopback / host.docker.internal) may omit apiKey.
 func NewOpenAIToolCaller(baseURL, model, apiKey string) (ToolCaller, error) {
-	return newOpenAIToolCaller(baseURL, model, apiKey)
+	return newOpenAIToolCallerWithPolicy(baseURL, model, apiKey, false)
+}
+
+// NewTrustedOpenAIToolCaller constructs a planner client for an operator-declared
+// environment endpoint that may resolve to RFC1918 private container networks over HTTPS.
+func NewTrustedOpenAIToolCaller(baseURL, model, apiKey string) (ToolCaller, error) {
+	return newOpenAIToolCallerWithPolicy(baseURL, model, apiKey, true)
 }
 
 func newOpenAIToolCaller(baseURL, model, apiKey string) (*openAIToolCaller, error) {
-	endpoint, ok := openAIEndpoint(baseURL, "chat", "completions")
+	return newOpenAIToolCallerWithPolicy(baseURL, model, apiKey, false)
+}
+
+func newOpenAIToolCallerWithPolicy(baseURL, model, apiKey string, allowTrustedPrivate bool) (*openAIToolCaller, error) {
+	endpoint, ok := openAIEndpointWithPolicy(baseURL, allowTrustedPrivate, "chat", "completions")
 	if !ok || !validValue(model, 256) ||
 		(apiKey == "" && !IsLocalModelHost(endpoint.Hostname())) ||
 		(apiKey != "" && (!validValue(apiKey, 4096) || strings.IndexFunc(apiKey, unicode.IsSpace) >= 0)) {
@@ -84,7 +95,7 @@ func newOpenAIToolCaller(baseURL, model, apiKey string) (*openAIToolCaller, erro
 		apiKey:   apiKey,
 		deepSeek: deepSeek,
 		client: &http.Client{
-			Transport: safeModelTransport(),
+			Transport: modelTransport(allowTrustedPrivate),
 			Timeout:   openAITimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
