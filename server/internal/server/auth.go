@@ -413,6 +413,11 @@ func AuthMiddleware(inner http.Handler, stores ...store.Store) http.Handler {
 			inner.ServeHTTP(w, r)
 			return
 		}
+		if isJarvisAISettingsPath(r.URL.Path) && r.URL.RawPath == "" {
+			// AI settings authenticates in short phases so external LLM probes never hold an outer lease.
+			inner.ServeHTTP(w, r)
+			return
+		}
 		if isAccountSecurityNamespace(r.URL.Path) {
 			dispatchAccountSecurity(w, r, inner)
 			return

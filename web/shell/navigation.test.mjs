@@ -93,3 +93,15 @@ test("release navigation lands on the first explicitly authorized tab", () => {
     assert.deepEqual(consoleTabs("release", access).map(tab => tab.tab), visible);
   }
 });
+
+test("ai-settings navigation appears only for global administrators when module is enabled", () => {
+  const adminWithAI = { ...access("admin"), modules: { ...access("admin").modules, aiSettings: true } };
+  const adminJarvis = consoleNavigation(adminWithAI).find(group => group.id === "jarvis");
+  assert.ok(adminJarvis.items.some(item => item.view === "ai-settings" && item.label === "AI 模型配置"));
+
+  for (const role of ["operator", "viewer"]) {
+    const nonAdmin = { ...access(role), modules: { ...access(role).modules, aiSettings: true } };
+    const views = consoleNavigation(nonAdmin).flatMap(group => group.items.map(item => item.view));
+    assert.ok(!views.includes("ai-settings"), `${role} must not see ai-settings`);
+  }
+});

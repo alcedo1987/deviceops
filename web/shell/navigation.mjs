@@ -16,6 +16,7 @@ const groups = [
   ] },
   { id: "jarvis", label: "Jarvis 智能运维", defaultExpanded: true, pages: [
     ...extensions.map(({ id, label, icon, phase2 }) => [id, label, icon, phase2]),
+    ["ai-settings", "AI 模型配置", "cpu"],
   ] },
   { id: "system", label: "组织与系统", defaultExpanded: false, pages: [
     ["organization", "设备组织结构", "tree"],

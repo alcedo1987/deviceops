@@ -31,7 +31,7 @@ type jarvisActionDraftFeature struct {
 	key     [32]byte
 }
 
-// EnableJarvisActionDraftPreview provisions the planner and signing key.
+// EnableJarvisActionDraftPreview provisions or hot-swaps the planner and signing key.
 // PostgreSQL controls whether preview and handoff are enabled.
 func (srv *Server) EnableJarvisActionDraftPreview(planner *jarvisquery.DraftPlanner, key [32]byte) error {
 	if planner == nil {
@@ -40,8 +40,24 @@ func (srv *Server) EnableJarvisActionDraftPreview(planner *jarvisquery.DraftPlan
 	if key == [32]byte{} {
 		return errors.New("invalid Jarvis Draft preview proof key")
 	}
+	srv.jarvisRuntimeMu.Lock()
 	srv.jarvisActionDraft = &jarvisActionDraftFeature{planner: planner, key: key}
+	srv.jarvisRuntimeMu.Unlock()
 	return nil
+}
+
+// DisableJarvisActionDraftPreview clears the active draft planner when no LLM is enabled.
+func (srv *Server) DisableJarvisActionDraftPreview() {
+	srv.jarvisRuntimeMu.Lock()
+	srv.jarvisActionDraft = nil
+	srv.jarvisRuntimeMu.Unlock()
+}
+
+func (srv *Server) currentJarvisActionDraft() *jarvisActionDraftFeature {
+	srv.jarvisRuntimeMu.RLock()
+	f := srv.jarvisActionDraft
+	srv.jarvisRuntimeMu.RUnlock()
+	return f
 }
 
 func (f *jarvisActionDraftFeature) access(actor store.JarvisAgentActor, action string) store.JarvisActionDraftAccess {
@@ -121,7 +137,7 @@ func (srv *Server) handleJarvisActionDraft(w http.ResponseWriter, r *http.Reques
 		writeJarvisActionDraftError(w, store.ErrJarvisAgentInvalid)
 		return
 	}
-	feature := srv.jarvisActionDraft
+	feature := srv.currentJarvisActionDraft()
 	pg, ok := srv.jarvisAgentStore().(*store.PGStore)
 	if feature == nil || !ok {
 		writeJarvisActionDraftError(w, store.ErrJarvisDraftDisabled)

@@ -8,7 +8,6 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -18,7 +17,7 @@ import (
 
 const (
 	maxProviderResponse = 384 << 10
-	openAITimeout       = 4 * time.Second
+	openAITimeout       = 10 * time.Second
 )
 
 var (
@@ -55,10 +54,25 @@ type openAIToolCaller struct {
 	client   *http.Client
 }
 
+// NewOpenAIToolCaller constructs a validated OpenAI-compatible planner client.
+// Local model hosts (loopback / host.docker.internal) may omit apiKey.
+func NewOpenAIToolCaller(baseURL, model, apiKey string) (ToolCaller, error) {
+	return newOpenAIToolCaller(baseURL, model, apiKey)
+}
+
 func newOpenAIToolCaller(baseURL, model, apiKey string) (*openAIToolCaller, error) {
 	endpoint, ok := openAIEndpoint(baseURL, "chat", "completions")
-	if !ok || !validValue(model, 256) || !validValue(apiKey, 4096) || strings.IndexFunc(apiKey, unicode.IsSpace) >= 0 {
+	if !ok || !validValue(model, 256) ||
+		(apiKey == "" && !IsLocalModelHost(endpoint.Hostname())) ||
+		(apiKey != "" && (!validValue(apiKey, 4096) || strings.IndexFunc(apiKey, unicode.IsSpace) >= 0)) {
 		return nil, errPlannerConfig
+	}
+	if endpoint.Scheme == "http" && strings.EqualFold(endpoint.Hostname(), "localhost") {
+		port := endpoint.Port()
+		endpoint.Host = "127.0.0.1"
+		if port != "" {
+			endpoint.Host = net.JoinHostPort(endpoint.Host, port)
+		}
 	}
 	deepSeek := strings.EqualFold(endpoint.Hostname(), "api.deepseek.com")
 	if deepSeek && strings.EqualFold(strings.TrimRight(baseURL, "/"), "https://api.deepseek.com") {
@@ -70,36 +84,13 @@ func newOpenAIToolCaller(baseURL, model, apiKey string) (*openAIToolCaller, erro
 		apiKey:   apiKey,
 		deepSeek: deepSeek,
 		client: &http.Client{
-			Timeout: openAITimeout,
+			Transport: safeModelTransport(),
+			Timeout:   openAITimeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error {
 				return http.ErrUseLastResponse
 			},
 		},
 	}, nil
-}
-
-func openAIEndpoint(baseURL string, routes ...string) (*url.URL, bool) {
-	endpoint, err := url.Parse(baseURL)
-	if err != nil || endpoint.Hostname() == "" || endpoint.User != nil || endpoint.Fragment != "" ||
-		endpoint.RawQuery != "" || endpoint.ForceQuery || endpoint.Opaque != "" ||
-		endpoint.Scheme != "https" && (endpoint.Scheme != "http" || !loopbackHost(endpoint.Hostname())) {
-		return nil, false
-	}
-	currentPath := strings.TrimRight(endpoint.Path, "/")
-	switch {
-	case strings.HasSuffix(currentPath, "/v1/"+strings.Join(routes, "/")):
-		endpoint.Path = currentPath
-	case strings.HasSuffix(currentPath, "/v1"):
-		endpoint = endpoint.JoinPath(routes...)
-	default:
-		endpoint = endpoint.JoinPath(append([]string{"v1"}, routes...)...)
-	}
-	return endpoint, true
-}
-
-func loopbackHost(host string) bool {
-	ip := net.ParseIP(host)
-	return host == "localhost" || ip != nil && ip.IsLoopback()
 }
 
 func (c *openAIToolCaller) Call(ctx context.Context, messages []ToolMessage, tools []ToolDefinition) (ToolReply, error) {
@@ -125,7 +116,9 @@ func (c *openAIToolCaller) Call(ctx context.Context, messages []ToolMessage, too
 		return ToolReply{}, transportFailure("network_error", errModelUnavailable)
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	if c.apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
 	res, err := c.client.Do(req)
 	if err != nil {
 		return ToolReply{}, modelTransportError(ctx, err)

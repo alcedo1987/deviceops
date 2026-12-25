@@ -79,6 +79,7 @@ type recoveryPreviewModules struct {
 	businessJarvis   bool
 	agentChat        bool
 	agentChatWrite   bool
+	aiSettings       bool
 	profileOnly      bool
 	accountSecurity  bool
 	terminalPolicy   bool
@@ -136,6 +137,7 @@ func (srv *Server) recoveryPreviewModulesFor(r *http.Request, view store.RBACAut
 		setup:            srv.setup != nil && srv.accountSecurityEnabled(r),
 		agentChat:        agentAvailable,
 		agentChatWrite:   agentAvailable && has("agent.thread.write"),
+		aiSettings:       srv.jarvisLLMManager() != nil && srv.unifiedDashboard && view.Scopes["role.manage"].Global && view.Scopes["membership.manage"].Global,
 	}
 	credential := credentialDigest(r)
 	if srv.releaseReviewEnabled() {
@@ -174,6 +176,7 @@ func (m recoveryPreviewModules) page(body []byte) []byte {
 		{"deviceops-jarvis-business", m.businessJarvis},
 		{"deviceops-agent-chat", m.agentChat},
 		{"deviceops-agent-chat-write", m.agentChatWrite},
+		{"deviceops-ai-settings", m.aiSettings},
 		{"deviceops-profile-only", m.profileOnly},
 		{"deviceops-account-security", m.accountSecurity},
 		{"deviceops-terminal-policy", m.terminalPolicy},

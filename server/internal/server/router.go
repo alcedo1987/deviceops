@@ -38,10 +38,13 @@ type Server struct {
 	ota                  *otaFeature
 	jarvisRebootEnabled  bool
 	jarvisAgentEnabled   atomic.Bool
+	jarvisWorkerEnabled  atomic.Bool
 	jarvisAgentStreams   jarvisAgentStreamLimits
 	jarvisBuddy          jarvisBuddyReader
+	jarvisRuntimeMu      sync.RWMutex
 	jarvisRetriever      jarvisquery.Retriever
 	jarvisConsolePlanner jarvisquery.Planner
+	jarvisLLM            *JarvisLLMManager
 	jarvisTraceMu        sync.Mutex
 	jarvisTraceSink      TraceSink // test injection before use
 	jarvisTracePublished atomic.Pointer[jarvisTraceSinkValue]
@@ -160,6 +163,7 @@ func SetupRouter(srv *Server) *http.ServeMux {
 	mux.HandleFunc("GET /api/v1/ops/reports/p2p", srv.administrationPreview(srv.handleDashboardP2PReport))
 	srv.registerConsoleCatalog(mux)
 	srv.registerBusinessJarvis(mux)
+	srv.registerJarvisAISettings(mux)
 	// 实时大屏只读分享(S3a · ADR-20260614-01):派生 viewer-scoped 短 token + 一次性 nonce 深链。
 	// 在 AuthMiddleware 之后(/api/v1/dashboard 已纳入受保护前缀)⇒ 调用方须已认证。
 	mux.HandleFunc("POST /api/v1/dashboard/share", srv.handleDashboardShare)

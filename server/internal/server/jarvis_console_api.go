@@ -143,7 +143,16 @@ func checkJarvisConsoleModule(r *http.Request, st store.Store, path string) stor
 }
 
 func (srv *Server) EnableJarvisConsolePlanner(planner jarvisquery.Planner) {
+	srv.jarvisRuntimeMu.Lock()
 	srv.jarvisConsolePlanner = planner
+	srv.jarvisRuntimeMu.Unlock()
+}
+
+func (srv *Server) currentJarvisConsolePlanner() jarvisquery.Planner {
+	srv.jarvisRuntimeMu.RLock()
+	planner := srv.jarvisConsolePlanner
+	srv.jarvisRuntimeMu.RUnlock()
+	return planner
 }
 
 func (srv *Server) withJarvisConsoleAccess(ctx context.Context, source *http.Request, thread string, write bool,
@@ -660,7 +669,7 @@ func (srv *Server) runJarvisConsole(ctx context.Context, r *http.Request, thread
 			ContinuesClarification: previous.ClarificationReply}
 		plannerAudit.Source = jarvisquery.PlannerClarifyChoice
 	default:
-		planner := srv.jarvisConsolePlanner
+		planner := srv.currentJarvisConsolePlanner()
 		if planner == nil {
 			planner = jarvisquery.NewConsolePlanner(nil, srv.JarvisRetriever())
 		}

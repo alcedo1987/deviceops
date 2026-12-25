@@ -39,6 +39,7 @@ docker compose exec -T db cat /bootstrap/admin-password
 1. 确认 `db` 和 `app` 为 `healthy`，`stage` 和 `init` 为 `Exited (0)`。最后一条命令只在本机终端显示初始口令，请勿分享或写入日志。
 2. 打开 [本机控制台](http://127.0.0.1:18080/login)，以 `admin` 和该口令登录。登录后请修改口令。初始口令文件不会随改密更新。
 3. 打开 **设备管理**，或登录后访问 [设备列表](http://127.0.0.1:18080/dashboard/devices)。新库应显示 39 台药房示例设备，可点开一台查看资料。示例数据用于熟悉界面，设备没有实际连接。
+4. 打开左侧 **Jarvis 智能运维 → Agent 控制台**（或任意页面的 Jarvis 快查），默认已开箱启用内置规则模式，可直接点选示例问题查询 39 台演示设备。若要接入外部或本地大模型，前往 **Jarvis 智能运维 → AI 模型配置**，选择厂商预设、粘贴 API Key、点击「测试连接」并保存即可热生效，**无需重启容器**。
 
 `stage` 断网复制镜像内的 `device-ctl` 到专用卷。`init` 在 PostgreSQL 镜像中用该程序执行迁移、校验和示例数据初始化。`app` 以非 root 用户运行，使用独立应用角色，不挂载管理口令卷。15 分钟是启动目标，首次下载耗时取决于网络和缓存。
 
@@ -124,11 +125,19 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 | Android Agent (`arm64-v8a` / `armeabi-v7a`) | 发布双 ABI 签名 P2P APK 与第三方许可包。已完成签名校验、NDK `llvm-objdump` seccomp 审计（零 `openat2`）及 Android 34 arm64 AVD 安装、JNI/`libtorrent` 初始化与 gRPC 心跳实测；未含物理真机现场验收。 |
 | macOS arm64 Agent | 已完成本地 Full 编译与 9 项 CTest。暂不提供预编译安装包，计划于后续版本提供。 |
 
-## 可选 AI CLI
+## AI 控制台与大模型配置
 
-设备查询、配置和发布等控制台操作无需模型。要使用自然语言对话，先按 [CLI 说明](cli/README.md) 在 `cli/` 安装依赖并构建。自行设置 `LLM_PROVIDER`、`LLM_MODEL` 和 `LLM_API_KEY`。使用默认 OpenRouter 时也可用 `OPENROUTER_API_KEY`。如需自定义模型服务地址，设置 `LLM_BASE_URL`。
+Web 控制台的 **Agent 控制台**、**Jarvis 快查** 与内置 **BM25 检索** 在默认预览和正式 Full 模式下均开箱开放：
 
-在同一终端从 `cli/` 运行 `DEVICEOPS_API_BASE_URL=http://127.0.0.1:18080 npm start`，按提示登录本地预览。模型凭据与平台登录凭据分别管理。使用外部模型前先确认数据使用范围，勿在对话中粘贴敏感内容。
+- **零密钥开箱体验**：未配置大模型时自动运行在内置规则模式，支持结构化设备状态、异常、平台统计、页面跳转与远控选台查询。
+- **控制台热配置（推荐）**：全局管理员进入 **Jarvis 智能运维 → AI 模型配置**，内置 DeepSeek、OpenRouter、OpenAI、通义千问（DashScope）、智谱 GLM、Moonshot（Kimi）、本地 Ollama 及自定义 OpenAI 兼容端点预设，支持一键「测试连接」与保存热生效。API Key 使用 32 字节主密钥（`DEVICEOPS_CONFIG_ENCRYPTION_KEY` / `DEVICEOPS_CONFIG_ENCRYPTION_KEY_FILE`，预览编排自动生成）经 **AES-256-GCM 加密存库**，页面与日志永不回显明文。
+- **安全边界与生产锁定**：远程端点强制 `https://` 且拦截私网/云元数据 SSRF；本地模型支持 `127.0.0.1`、`localhost` 与 Docker 宿主机 `host.docker.internal`（可免 API Key）。生产环境如需禁止控制台改写，可设置 `DEVICEOPS_LLM_CONFIG_LOCKED=1` 并通过 `DEVICEOPS_JARVIS_PLANNER_*` / `DEVICEOPS_JARVIS_EMBEDDING_*` 环境变量只读托管。
+
+### 可选独立 AI CLI
+
+如需在终端命令行中以自然语言交互，先按 [CLI 说明](cli/README.md) 在 `cli/` 安装依赖并构建，复制 [`cli/.env.example`](cli/.env.example) 为私有 `cli/.env` 填写 `LLM_PROVIDER`、`LLM_MODEL`、`LLM_API_KEY`（及自建/兼容端点所需的 `LLM_BASE_URL`）。
+
+在同一终端从 `cli/` 运行 `DEVICEOPS_API_BASE_URL=http://127.0.0.1:18080 npm start`，按提示登录本地预览。服务端不会向外部 CLI 下发管理员 API Key，模型凭据与平台登录凭据分别管理。使用外部模型前先确认数据使用范围，勿在对话中粘贴敏感内容。
 
 ## 开发与范围
 

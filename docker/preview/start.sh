@@ -13,8 +13,27 @@ secret() {
   fi
 }
 
+base64_key32() {
+  local file=$1
+  if [[ ! -s "$file" ]]; then
+    head -c 32 /dev/urandom | base64 | tr -d '\n' > "$file.new"
+    printf '\n' >> "$file.new"
+    chown postgres:postgres "$file.new"
+    mv "$file.new" "$file"
+  fi
+}
+
 application_dsn() {
   export DATABASE_URL="postgres://deviceops_app:$(cat /state/app-password)@db:5432/deviceops?sslmode=disable"
+  if [[ -s /state/ro-password ]]; then
+    export DEVICEOPS_DB_READ_URL="postgres://deviceops_ro:$(cat /state/ro-password)@db:5432/deviceops?sslmode=disable"
+  fi
+  if [[ -s /state/config-master-key ]]; then
+    export DEVICEOPS_CONFIG_ENCRYPTION_KEY_FILE="/state/config-master-key"
+  fi
+  if [[ -s /state/draft-preview-key ]]; then
+    export DEVICEOPS_JARVIS_DRAFT_PREVIEW_KEY_FILE="/state/draft-preview-key"
+  fi
 }
 
 case "$1" in
@@ -31,6 +50,9 @@ case "$1" in
     chmod 0700 /state
     install -d -m 0700 -o postgres -g postgres /state/files
     secret /state/app-password
+    secret /state/ro-password
+    base64_key32 /state/config-master-key
+    base64_key32 /state/draft-preview-key
     secret /bootstrap/admin-password
     # Never pass secrets as command-line arguments or Compose configuration.
     (
@@ -39,12 +61,16 @@ case "$1" in
       export DEVICEOPS_MIGRATION_DSN="postgres://postgres:$PGPASSWORD@db:5432/deviceops?sslmode=disable"
       gosu postgres /out/device-ctl db migrate
       export APP_PASSWORD="$(cat /state/app-password)"
+      export RO_PASSWORD="$(cat /state/ro-password)"
       psql -X -w -q -v ON_ERROR_STOP=1 <<'SQL'
 \getenv pw APP_PASSWORD
+\getenv ro_pw RO_PASSWORD
 ALTER ROLE deviceops_app LOGIN PASSWORD :'pw';
 ALTER ROLE deviceops_app IN DATABASE deviceops SET search_path TO pg_catalog,public,fleet,jarvis;
+ALTER ROLE deviceops_ro LOGIN PASSWORD :'ro_pw';
+ALTER ROLE deviceops_ro SET default_transaction_read_only TO on;
 REVOKE CONNECT ON DATABASE deviceops FROM PUBLIC;
-GRANT CONNECT ON DATABASE deviceops TO deviceops_app;
+GRANT CONNECT ON DATABASE deviceops TO deviceops_app, deviceops_ro;
 SQL
     )
     application_dsn

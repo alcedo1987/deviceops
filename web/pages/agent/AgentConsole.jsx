@@ -1,7 +1,7 @@
 import { actionScope, hasAction } from "../../shell/capabilities.mjs";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createJarvisAgentClient } from "../../jarvis-agent-client.mjs";
-import { canAccessConsoleRoute, parseConsoleRoute } from "../../shell/route.mjs";
+import { canAccessConsoleRoute, consoleHref, parseConsoleRoute } from "../../shell/route.mjs";
 import { consoleAgentAccess } from "../../shell/session-authority.mjs";
 import { agentActionLink, handleAgentActionError, openAgentAction } from "./agent-actions.mjs";
 import { AgentHistory } from "./AgentHistory.jsx";
@@ -640,8 +640,32 @@ function LiveAgentConsole({ session, threadID, onSelectThread, onThreadLoaded, n
   }
 
   const page = visible && history.filters === filters ? history : emptyHistory;
+  const plannerMode = session.capabilities?.planner_mode;
+  const aiSettingsManage = session.modules?.aiSettings === true && session.capabilities?.ai_settings_manage === true;
+  const aiSettingsHref = aiSettingsManage ? consoleHref("ai-settings") : null;
+  const agentWorkerEnabled = session.capabilities?.agent_worker !== false;
   return <section className="agent-console" data-agent-live aria-labelledby="agent-console-title">
-    <header className="agent-console-heading"><h1 id="agent-console-title">Agent 控制台</h1></header>
+    <header className="agent-console-heading">
+      <div><h1 id="agent-console-title">Agent 控制台</h1></div>
+      <div className="agent-console-tags">
+        {plannerMode === "llm" && <span className="agent-console-tag" data-tone="ok">大模型已就绪</span>}
+        {plannerMode === "rule_fallback" && <span className="agent-console-tag" data-tone="warn">内置规则模式</span>}
+        {aiSettingsHref && <a className="ops-quiet-button agent-console-settings-link" href={aiSettingsHref}
+          onClick={event => {
+            if (navigate?.(aiSettingsHref)) event.preventDefault();
+          }}>AI 模型配置</a>}
+      </div>
+    </header>
+    {plannerMode === "rule_fallback" && (
+      <div className="agent-console-llm-banner" role="status">
+        <span>当前运行在内置规则模式（支持基础设备、健康与页面查询）。配置大模型 API Key 即可解锁自由自然语言理解与智能分析。</span>
+        {aiSettingsHref ? (
+          <a className="ops-quiet-button" href={aiSettingsHref} onClick={event => {
+            if (navigate?.(aiSettingsHref)) event.preventDefault();
+          }}>配置大模型</a>
+        ) : <span>请联系全局管理员在「AI 模型配置」中设置。</span>}
+      </div>
+    )}
     {notice && visible && <p role="status" className="agent-console-notice">{notice}</p>}
     <div className="agent-console-grid">
       <AgentHistory live threads={page.items} counts={visible ? history.counts : emptyHistory.counts}
@@ -654,7 +678,7 @@ function LiveAgentConsole({ session, threadID, onSelectThread, onThreadLoaded, n
         onNext={page.next_cursor ? nextHistory : undefined} onToggleMobile={() => setMobileOpen(open => !open)}/>
       <AgentConversation live key={threadID || "empty"} thread={visible ? thread : null}
         run={visible ? run : null} events={visible ? runEvents : []}
-        {...{ canWrite, focusComposer, busy, isRunning, actionFor, handoffDraft, setHandoffDraft, queryTurns, queryActionBusy, navigate }}
+        {...{ canWrite, focusComposer, busy, isRunning, actionFor, handoffDraft, setHandoffDraft, queryTurns, queryActionBusy, navigate, agentWorkerEnabled }}
         canSend={canWrite && (!threadID || Boolean(thread))} onSend={send} onOpenAction={navigateAction} onQueryAction={runQueryAction}
         onFeedback={submitFeedback} feedbackSessionVersion={session.version}
         canBrowseDevices={href => canBrowseDeviceResults(href, session)}
