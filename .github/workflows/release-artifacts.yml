@@ -160,11 +160,12 @@ jobs:
           echo "vcpkg HEAD: $head"
       - name: Restore vcpkg base binary cache
         id: base_cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}\vcpkg-bincache
-          key: vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v2
-          save-always: true
+          key: vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-lt2016-v1
+          restore-keys: |
+            vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-
       - name: Build base Windows x64 dependencies (non-gRPC) via vcpkg
         if: steps.base_cache.outputs.cache-hit != 'true'
         shell: pwsh
@@ -175,13 +176,21 @@ jobs:
           $env:VCPKG_BINARY_SOURCES = "clear;files,$cacheDir,readwrite"
           $env:VCPKG_DISABLE_METRICS = "1"
           $tripletsDir = Join-Path $PWD 'scripts\release\vcpkg-triplets'
+          $portsDir = Join-Path $PWD 'scripts\release\vcpkg-ports'
           & (Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe') install `
             --clean-after-build `
             "--overlay-triplets=$tripletsDir" `
+            "--overlay-ports=$portsDir" `
             --triplet=x64-windows-rel `
             --host-triplet=x64-windows-rel `
-            openssl "protobuf[core,libprotoc]" re2 c-ares zlib nlohmann-json "curl[core,openssl]" "libtorrent[core]"
+            openssl "protobuf[core,libprotoc]" re2 c-ares zlib nlohmann-json "curl[core,openssl]" libtorrent
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Save vcpkg base binary cache
+        if: steps.base_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}\vcpkg-bincache
+          key: vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-lt2016-v1
 
   windows-kit:
     name: Windows x64 P2P kit
@@ -204,8 +213,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}\vcpkg-bincache
-          key: vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v2
+          key: vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-lt2016-v1
           restore-keys: |
+            vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-
             vcpkg-x64-windows-rel-base-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-
       - name: Install Windows x64 dependencies via vcpkg (Release-only triplet)
         shell: pwsh
@@ -216,19 +226,21 @@ jobs:
           $env:VCPKG_BINARY_SOURCES = "clear;files,$cacheDir,readwrite"
           $env:VCPKG_DISABLE_METRICS = "1"
           $tripletsDir = Join-Path $PWD 'scripts\release\vcpkg-triplets'
+          $portsDir = Join-Path $PWD 'scripts\release\vcpkg-ports'
           & (Join-Path $env:VCPKG_INSTALLATION_ROOT 'vcpkg.exe') install `
             --clean-after-build `
             "--overlay-triplets=$tripletsDir" `
+            "--overlay-ports=$portsDir" `
             --triplet=x64-windows-rel `
             --host-triplet=x64-windows-rel `
-            grpc "protobuf[core,libprotoc]" openssl "libtorrent[core]" nlohmann-json "curl[core,openssl]"
+            grpc "protobuf[core,libprotoc]" openssl libtorrent nlohmann-json "curl[core,openssl]"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Save full vcpkg binary cache immediately after install
         if: steps.full_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}\vcpkg-bincache
-          key: vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-v2
+          key: vcpkg-x64-windows-rel-full-${{ runner.os }}-${{ steps.vcpkg_id.outputs.head }}-lt2016-v1
       - name: Build, test, and package Windows x64 P2P kit
         shell: pwsh
         env:
