@@ -33,7 +33,9 @@ $AgentRoot = Join-Path $RepoRoot 'device-agent'
 $ToolchainFile = Join-Path $VcpkgRoot 'scripts\buildsystems\vcpkg.cmake'
 $InstalledDir = Join-Path $VcpkgRoot "installed\$Triplet"
 $BinDir = Join-Path $InstalledDir 'bin'
-$OverlayTripletsDir = [System.IO.Path]::GetFullPath($OverlayTripletsDir)
+if ($OverlayTripletsDir) {
+  $OverlayTripletsDir = [System.IO.Path]::GetFullPath($OverlayTripletsDir)
+}
 
 if (-not (Test-Path -LiteralPath $ToolchainFile -PathType Leaf)) {
   throw "vcpkg toolchain file missing: $ToolchainFile"
@@ -49,23 +51,30 @@ $OutDir = [System.IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Force -Path $BuildDir, $OutDir | Out-Null
 
 Write-Host "==> Configuring Windows x64 P2P release build (version=$Version, triplet=$Triplet)"
-& cmake -S $AgentRoot -B $BuildDir -G Ninja `
-  -DCMAKE_BUILD_TYPE=Release `
-  "-DCMAKE_C_COMPILER=cl.exe" `
-  "-DCMAKE_CXX_COMPILER=cl.exe" `
-  -DDEVICE_AGENT_RELEASE_BUILD=ON `
-  "-DDEVICE_AGENT_VERSION=$Version" `
-  -DDEVICE_AGENT_BUILD_WINDOWS_AGENT=ON `
-  -DDEVICE_AGENT_ENABLE_WINDOWS_P2P=ON `
-  -DDEVICE_AGENT_BUILD_WINDOWS_P2P=ON `
-  -DDEVICE_AGENT_TERMINAL_FILE_DESKTOP_HTTPS=ON `
-  -DBUILD_EXAMPLES=OFF `
-  -DBUILD_TESTING=ON `
-  -DVCPKG_MANIFEST_INSTALL=OFF `
-  "-DVCPKG_OVERLAY_TRIPLETS=$OverlayTripletsDir" `
-  "-DVCPKG_TARGET_TRIPLET=$Triplet" `
-  "-DVCPKG_HOST_TRIPLET=$Triplet" `
+$CmakeArgs = @(
+  '-S', $AgentRoot,
+  '-B', $BuildDir,
+  '-G', 'Ninja',
+  '-DCMAKE_BUILD_TYPE=Release',
+  '-DCMAKE_TRY_COMPILE_CONFIGURATION=Release',
+  '-DCMAKE_CXX_COMPILER=cl.exe',
+  '-DDEVICE_AGENT_RELEASE_BUILD=ON',
+  "-DDEVICE_AGENT_VERSION=$Version",
+  '-DDEVICE_AGENT_BUILD_WINDOWS_AGENT=ON',
+  '-DDEVICE_AGENT_ENABLE_WINDOWS_P2P=ON',
+  '-DDEVICE_AGENT_BUILD_WINDOWS_P2P=ON',
+  '-DDEVICE_AGENT_TERMINAL_FILE_DESKTOP_HTTPS=ON',
+  '-DBUILD_EXAMPLES=OFF',
+  '-DBUILD_TESTING=ON',
+  '-DVCPKG_MANIFEST_INSTALL=OFF',
+  "-DVCPKG_TARGET_TRIPLET=$Triplet",
+  "-DVCPKG_HOST_TRIPLET=$Triplet",
   "-DCMAKE_TOOLCHAIN_FILE=$ToolchainFile"
+)
+if ($OverlayTripletsDir -and (Test-Path -LiteralPath $OverlayTripletsDir -PathType Container)) {
+  $CmakeArgs += "-DVCPKG_OVERLAY_TRIPLETS=$OverlayTripletsDir"
+}
+& cmake @CmakeArgs
 if ($LASTEXITCODE -ne 0) { throw "cmake configure failed ($LASTEXITCODE)" }
 
 $Targets = @(
@@ -130,7 +139,8 @@ if (-not $SkipTests) {
   }
 
   $KitLibTest = Join-Path $AgentRoot 'tests\windows-bootstrap\make-kit-lib.Tests.ps1'
-  & pwsh -NoProfile -File $KitLibTest
+  $PsExe = if (Get-Command pwsh -ErrorAction SilentlyContinue) { 'pwsh' } else { 'powershell.exe' }
+  & $PsExe -NoProfile -ExecutionPolicy Bypass -File $KitLibTest
   if ($LASTEXITCODE -ne 0) { throw "make-kit-lib.Tests.ps1 failed ($LASTEXITCODE)" }
 }
 

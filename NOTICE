@@ -1,10 +1,14 @@
 alcedo DeviceOps
 Copyright 2026 alcedo1987
 
-Developer Preview includes source and a Go server container image
-(ghcr.io/qf1987/deviceops). The image excludes the C++ Agent and libtorrent.
-Multi-platform device binaries and installers are planned for a later release.
-The image carries project and third-party notices under /licenses/.
+Developer Preview includes source, a Go server container image
+(ghcr.io/qf1987/deviceops, excluding the C++ Agent and libtorrent, carrying
+project and third-party notices under /licenses/), and GitHub Release binary
+artifacts: a standalone Apache-2.0 Guacamole extension JAR, Ubuntu 24.04 x86_64
+.deb packages (with libtorrent P2P), a Windows x64 P2P release kit (with
+bundled vcpkg third-party notices and without vc_redist), and a signed Android
+dual-ABI P2P APK with an accompanying third-party notices bundle. macOS binary
+distribution is planned for a later release.
 
 This project includes Terminal Agent code.
 Copyright 2026 Terminal Agent Contributors
@@ -14,6 +18,7 @@ DeviceOps source code. Third-party components retain their own licenses.
 See THIRD_PARTY_NOTICES.md for the component inventory and attributions.
 
 The embedded web applications include license notices in their JavaScript.
-The Gradle Wrapper JAR is a separate Android build prerequisite.
+The Gradle Wrapper JAR in device-agent/android/gradle/wrapper/ is the official
+Apache-2.0 Gradle 8.5 wrapper JAR (SHA-256 verified against upstream).
 The native worker's notices are in
 device-agent/tools/protected-native-worker/third-party-notices/.

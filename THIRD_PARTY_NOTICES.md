@@ -4,11 +4,22 @@
 
 ## Go 服务端容器
 
-本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，不含 C++ Agent 或 `libtorrent`）。多平台设备端二进制与安装包暂未发布，计划于后续版本提供。
+本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`）。多平台预构建设备端与远程桌面扩展产物见下方独立章节；macOS 设备端安装包计划于后续版本提供。
 
 - 镜像内 `/licenses/` 包含项目的 `LICENSE`、`NOTICE` 和本清单。仓内共享协议模块同用项目许可。嵌入 Web 资源中的声明随服务端一起保留。
 - `/licenses/go/` 提供 Go 运行库许可、专利声明、版本与标准库所带依赖声明。`/licenses/modules.txt` 是目标架构下的外部模块列表，`/licenses/modules/<路径>@<版本>/` 保留上游许可、NOTICE 等原文。构建时将 `go list -deps` 与二进制中的模块记录核对。下方全仓依赖表的范围大于该镜像。
 - 运行基底为 `debian:bookworm-slim`。`/licenses/debian/packages/` 指向系统包文档（各包的 `copyright`），`common-licenses/` 指向 Debian 通用许可。公共 CA 证书束来自构建镜像，同目录提供 `ca-certificates.copyright`。时区数据和 Bash 由运行基底提供。PostgreSQL 单独运行。
+
+## 预构建客户端与扩展发布产物（v0.1.0-preview）
+
+下列预构建产物随 `v0.1.0-preview` GitHub Release 分发，并各自随附或配套对应的许可声明与摘要清单（`SHA256SUMS.txt`）：
+
+| 产物 | 打包范围与第三方许可处置 | 机械合规核查结论 |
+|---|---|---|
+| `deviceops-android-nav-0.1.0-preview.jar` | 仅含项目自有静态脚本/样式、`guac-manifest.json` 与 `META-INF/{LICENSE,NOTICE}`（Apache-2.0）。运行期直接以只读卷挂载到上游官方 `guacamole/guacamole:1.5.5` 容器，本项目不再再分发自定义 Guacamole 镜像。 | 确定性打包校验通过（重复构建字节级一致），官方 1.5.5 容器扩展加载实测通过。 |
+| `deviceops-agent_0.1.0-preview_ubuntu24.04_amd64.deb` 与 `deviceops-agent-desktop_0.1.0-preview_ubuntu24.04_amd64.deb` | 仅包含 `device-agent` 可执行文件、systemd 单元、示例配置与 `/usr/share/doc/deviceops-agent*/` 下的 `LICENSE`、`NOTICE` 与本清单；动态链接 Ubuntu 24.04 官方发行版共享库（含 `libtorrent-rasterbar2.0t64` 2.0.10、`libgrpc++`、`libprotobuf`、`libssl3t64`、`libcurl4t64`；`desktop` 变体另含 GNOME/X11/NetworkManager/systemd 系统库），不捆绑第三方 `.so`。 | 构建期扫描编译器依赖图确认 `libtorrent` 已链接且零引用 `include/libtorrent/aux_/route.h`（APSL-2.0 / BSD-4-Clause 仅限 iOS 分支）。 |
+| `deviceops-agent-windows-x64-p2p-0.1.0-preview.zip` | 含 `device-agent.exe`、17 个 Release 运行期 DLL、安装脚本、`DEVICE_AGENT_MANIFEST.txt`、`SHA256SUMS.txt`，以及 `licenses/` 下的项目许可文本、全部 79 个 vcpkg 端口上游 `copyright` 原文（`licenses/vcpkg/`）与 `vcpkg-packages.txt`（核心库：`libtorrent 2.0.11` / CI overlay 固定 `2.0.16`、`grpc 1.81.1`、`protobuf 6.33.4#2`、`openssl 3.6.3`、`curl[openssl] 8.21.0#1`、`abseil 20260107.1#3`、`c-ares 1.34.8`、`re2 2025-11-05`、`zlib 1.3.2#1`、`nlohmann-json 3.12.0#2`、`Boost 1.91.0`）。**不捆绑** Microsoft `vc_redist.x64.exe`（由用户单独安装），**不含** Debug CRT，**不含** LGPL-2.1 `libiconv`/`libcharset` DLL。 | `ninja -t deps` 机械核查确认 `libtorrent` 已链接且零引用 `aux_/route.h`；`SHA256SUMS.txt` 104/104 文件校验通过。 |
+| `deviceops-agent-android-0.1.0-preview.apk` 与 `deviceops-agent-android-0.1.0-preview-notices.tar.gz` | 双 ABI（`arm64-v8a`、`armeabi-v7a`）正式签名 APK；配套 `-notices.tar.gz` 随附项目 `LICENSE`/`NOTICE`/本清单、`normalRelease` 变体完整解析的 62 项运行期 Maven 依赖清单（100% Apache-2.0 / BSD-3-Clause / MIT / Public Domain，零 GPL/LGPL），以及全部静态链接原生库的上游许可/NOTICE 原文（gRPC `v1.80.0` 含 `NOTICE.txt`、Protobuf、Abseil、c-ares、RE2、zlib、`libtorrent v2.0.11`、`try_signal`、Boost `1.84.0`）。 | 原生交叉编译依赖图零引用 `aux_/route.h`；NDK `llvm-objdump` 审计双 ABI `libdevice-agent.so` 零 `openat2`（syscall 437）引用；`apksigner` 校验通过。 |
 
 ## 随源码交付的内容
 
@@ -17,7 +28,7 @@
 | server/internal/webui/dist/recovery_preview/app.js | 11 个包。文件开头保留 React、React DOM、scheduler、Astryx Core 与 theme-neutral、StyleX、Lucide React、三个 FormatJS 包和 intl-messageformat 的声明。Lucide 另含原 Feather 图标的 MIT 声明。 |
 | server/internal/webui/dist/portal/board.js | 3 个包。保留 React、React DOM、scheduler 的 MIT 声明。两份脚本共用 web/build.mjs 的 esbuild 输出清单，按实际贡献字节归属，完全相同的许可证文本合并列名。 |
 | web/licenses/ | Astryx Core 和 StyleX 的 MIT 文本随源码保存。两份文本与上游版本标签下的根许可一致，详见下表。其余 9 份从锁定包读取。 |
-| Android 构建工具（另备） | 源码包不含 gradle-wrapper.jar。使用 gradlew 前需从可信源核验并准备 device-agent/android/gradle/wrapper/gradle-wrapper.jar。候选 JAR 内 META-INF/LICENSE 为 Apache-2.0。SHA-256 为 d3b261c2820e9e3d8d639ed084900f11f4a86050a8f83342ade7b6bc9b0d2bdd。properties 指向 Gradle 8.5。仍需对照受信 Wrapper 校验值，核对 gradlew 来源并固定发行 ZIP 摘要。 |
+| device-agent/android/gradle/wrapper/gradle-wrapper.jar | 随仓提供官方 Gradle 8.5 Wrapper JAR（Apache-2.0，JAR 内含 `META-INF/LICENSE`），SHA-256 已核验为 `d3b261c2820e9e3d8d639ed084900f11f4a86050a8f83342ade7b6bc9b0d2bdd`，并在 `gradle-wrapper.properties` 中固定官方 `gradle-8.5-bin.zip` SHA-256（`9d926787066a081739e8200858338b4a69e837c3a821a33aca9db09dd4a41026`）；构建脚本每次运行均强制复验。 |
 | device-agent/tools/protected-native-worker/third-party-notices/ | 保留 Go-LICENSE、index.json 及 15 个模块的 27 份原文。已对照 index 核验长度和 SHA-256。包括 gRPC NOTICE、AUTHORS、libc 的 musl 等次级声明、Memory 的附加许可、SQLite 公有领域说明和 sqlite-vec MIT 文本。 |
 | proto/、protectedproto/、server/gen/、device-agent/gen-*/ | 仓内协议和生成物由协议锁管理。保留生成器标记，外部运行库按下表单独处理。两套 P5 golden 目录仅含合成样本及测试签名。 |
 
@@ -75,7 +86,7 @@
 | 组件 | 离线依据 | 分发条件与缺口 |
 |---|---|---|
 | protobuf 36.2.0、gRPC++ 1.85.4、OpenSSL 4.1.1 | release/monorepo.json 和本地安装包的 LICENSE、NOTICE | 分别为 BSD-3-Clause、Apache-2.0、Apache-2.0。保留 gRPC NOTICE，实包按动态库实际版本补齐。 |
-| libtorrent-rasterbar 2.0.13 | 本地 LICENSE、include/libtorrent/aux_/route.h、动态库引用表 | 主许可 BSD-3-Clause。附录包括 Boost、zlib 风格及公有领域片段，路由头带 Apple APSL 2.0 和 Berkeley 四条款。头文件和库均未随源码提交。动态库还引用 OpenSSL 3。再分发前核实所用源文件、修改、广告署名及分发义务，不将其重许可为项目代码。 |
+| libtorrent-rasterbar（Linux 2.0.10 / Windows 2.0.11 & CI overlay 2.0.16 / Android 2.0.11 / macOS 本地参考 2.0.13） | 各发行版/源码树 `LICENSE`、`include/libtorrent/aux_/route.h` 及编译器依赖图核查 | 主许可 BSD-3-Clause（附录含 Boost、zlib 风格及公有领域片段）。含 Apple APSL 2.0 与 Berkeley 四条款的 `include/libtorrent/aux_/route.h` 仅在 `#ifdef TORRENT_BUILD_SIMULATOR` / iOS 条件下被包含；Linux、Windows 与 Android 发布构建均经编译器依赖图机械核查确认零引用该文件。源码仓不提交 `libtorrent` 源码；各预构建产物按上表随附上游许可文本，不将其重许可为项目代码。 |
 | Abseil、c-ares、RE2、Boost、SQLite、nlohmann/json | 本机包的 SBOM 元数据和 CMake 选择项 | 分别标为 Apache-2.0、MIT、BSD-3-Clause、BSL-1.0、SQLite blessing、MIT。核对实际版本和链接范围。系统 SDK、Windows VC 运行库需单独核对再分发授权。 |
 | 可选平台组件 | device-agent/CMakeLists.txt 和子目录 | curl、XCB、xkbcommon、libsystemd、GTK4、GIO、PipeWire、libei 等未随仓。按实际构建逐项核对，特别是 LGPL 系列库的版本、链接方式和替换条件。RFB 源文件注明依据 RFC 6143，不能由注释推定第三方权属。 |
 | 快速启动 | compose.yaml | 默认拉取上述 Go 服务端镜像和官方 postgres:18.3。源码方式使用 golang:1.26.2-bookworm 构建，运行镜像不含编译器与依赖缓存。 |
@@ -83,17 +94,17 @@
 
 ## Android
 
-本仓未随附 Android 预编译目录、SDK、APK 或 AAR。下列清单按 Gradle 声明列出，除明确注明的本地证据外均需在构建 APK 前以精确版本 POM、AAR/JAR 内文本及完整传递依赖复核。未生成变体级依赖锁。
+源码仓未随附 Android 预编译目录、SDK、APK 或 AAR。`v0.1.0-preview` GitHub Release 提供的双 ABI P2P APK 已在构建时完整解析 `normalRelease` 运行期依赖（共 62 个 Maven 坐标，全部为 Apache-2.0 / BSD-3-Clause / MIT / Public Domain，零 GPL/LGPL）并随附 `deviceops-agent-android-0.1.0-preview-notices.tar.gz`；主要直接依赖如下：
 
 | 坐标或工具 | 版本 | 许可及复核状态 |
 |---|---|---|
-| io.grpc:grpc-android、io.grpc:grpc-okhttp | 1.62.2 | Apache-2.0 待核 |
-| com.google.protobuf:protobuf-javalite | 3.25.3 | BSD-3-Clause 待核 |
-| androidx.appcompat:appcompat、androidx.core:core-ktx、androidx.lifecycle:lifecycle-service | 1.6.1、1.12.0、2.7.0 | Apache-2.0 待核 |
-| org.json:json | 20231013 | 缓存 JAR 内 META-INF/maven/org.json/json/pom.xml 声明 Public Domain，需与实包核对 |
-| org.jetbrains.kotlin:kotlin-stdlib、Kotlin Android 插件 | 1.9.22 | Apache-2.0 待核，构建插件与运行库分开 |
-| Android Gradle Plugin、JUnit | 8.2.2、4.13.2 | 构建和测试用，Apache-2.0、EPL-1.0 待核 |
-| 原生依赖准备脚本 | gRPC v1.80.0、libtorrent v2.0.11、Boost 1.84.0 | 脚本默认值，构建前需单独核对源码包和补丁。桌面许可结论不能替代 Android 复核。 |
+| io.grpc:grpc-android、io.grpc:grpc-okhttp | 1.62.2 | Apache-2.0（已随 `normalRelease` 依赖图及上游 POM 复核） |
+| com.google.protobuf:protobuf-javalite | 3.25.3 | BSD-3-Clause（已复核） |
+| androidx.appcompat:appcompat、androidx.core:core-ktx、androidx.lifecycle:lifecycle-service | 1.6.1、1.12.0、2.7.0 | Apache-2.0（已复核） |
+| org.json:json | 20231013 | Public Domain（已对照 POM 与实包复核） |
+| org.jetbrains.kotlin:kotlin-stdlib、Kotlin Android 插件 | 1.9.22 | Apache-2.0（已复核，构建插件与运行库分开） |
+| Android Gradle Plugin、JUnit | 8.2.2、4.13.2 | 构建与测试用（不进入发布 APK），Apache-2.0、EPL-1.0 |
+| 原生静态依赖（随 `-notices.tar.gz` 附全文） | gRPC v1.80.0（含 Protobuf、Abseil、c-ares、RE2、zlib）、libtorrent v2.0.11（含 `try_signal`）、Boost 1.84.0 | 已随发布流程收集各库上游 LICENSE / NOTICE 原文并打包至 `-notices.tar.gz`；非 iOS 编译依赖图零引用 `aux_/route.h`。 |
 
 ## npm
 

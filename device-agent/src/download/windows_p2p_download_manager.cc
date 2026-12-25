@@ -392,6 +392,8 @@ void WindowsP2PDownloadManager::run_request(DownloadRequest req,
 
     if (!use_p2p && !http_manager_) {
         error = "windows http manager unavailable";
+    } else if (stale()) {
+        error = "download cancelled";
     } else if (use_p2p) {
         std::mutex done_mu;
         std::condition_variable done_cv;
@@ -410,6 +412,9 @@ void WindowsP2PDownloadManager::run_request(DownloadRequest req,
                           child_telemetry = t;
                           done_cv.notify_all();
                       });
+        if (stale()) {
+            p2p_.cancel();
+        }
         {
             std::unique_lock<std::mutex> lock(done_mu);
             done_cv.wait(lock, [&] { return done; });
@@ -438,6 +443,9 @@ void WindowsP2PDownloadManager::run_request(DownloadRequest req,
                                         telemetry = t;
                                         fb_cv.notify_all();
                                     });
+            if (stale()) {
+                http_manager_->cancel();
+            }
             {
                 std::unique_lock<std::mutex> lock(fb_mu);
                 fb_cv.wait(lock, [&] { return fb_done; });
@@ -463,6 +471,9 @@ void WindowsP2PDownloadManager::run_request(DownloadRequest req,
                                     telemetry = t;
                                     done_cv.notify_all();
                                 });
+        if (stale()) {
+            http_manager_->cancel();
+        }
         {
             std::unique_lock<std::mutex> lock(done_mu);
             done_cv.wait(lock, [&] { return done; });
