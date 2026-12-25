@@ -6,6 +6,10 @@ plugins {
 def protectedRecoveryLab = providers.gradleProperty('deviceOpsProtectedRecoveryLab').orNull == 'true'
 def taskJournal = protectedRecoveryLab || providers.gradleProperty('deviceOpsTaskJournal').orNull == 'true'
 def androidRemoteAssistance = providers.gradleProperty('deviceOpsAndroidRemoteAssistance').orNull == 'true'
+def appVersionName = providers.gradleProperty('deviceOpsVersionName').orElse('2.2.0-fix48').get()
+def appVersionCode = providers.gradleProperty('deviceOpsVersionCode').orElse('83').get().toInteger()
+def releaseKeystorePath = System.getenv('ANDROID_KEYSTORE_PATH') ?: ''
+def hasReleaseSigning = !releaseKeystorePath.isEmpty()
 def setupPairing = providers.gradleProperty('deviceOpsSetupPairing').orNull == 'true'
 def setupOrigins = providers.gradleProperty('deviceOpsSetupOrigins').getOrElse('')
 def setupGrpc = providers.gradleProperty('deviceOpsSetupGrpcAddress').getOrElse('')
@@ -39,8 +43,8 @@ android {
         applicationId "com.deviceagent"
         minSdk 24
         targetSdk 34
-        versionCode 83
-        versionName "2.2.0-fix48"
+        versionCode appVersionCode
+        versionName appVersionName
 
         ndk {
             abiFilters 'arm64-v8a', 'armeabi-v7a'
@@ -60,7 +64,23 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments "-DANDROID_STL=c++_shared", "-DDEVICE_AGENT_JARVIS_RECOVERY=OFF"
+                arguments "-DANDROID_STL=c++_shared", "-DDEVICE_AGENT_JARVIS_RECOVERY=OFF",
+                        "-DDEVICE_AGENT_VERSION=${appVersionName}"
+                if (providers.gradleProperty('deviceOpsVersionName').isPresent()) {
+                    arguments "-DDEVICE_AGENT_RELEASE_BUILD=ON"
+                }
+            }
+        }
+    }
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            release {
+                storeFile file(releaseKeystorePath)
+                storeType System.getenv('ANDROID_KEYSTORE_TYPE') ?: 'PKCS12'
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
             }
         }
     }
@@ -94,6 +114,9 @@ android {
         }
         release {
             minifyEnabled false
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             externalNativeBuild {
                 cmake {
                     arguments "-DDEVICE_AGENT_ANDROID_REMOTE_ASSISTANCE=OFF", "-DDEVICE_AGENT_REMOTE_DESKTOP=OFF",
@@ -160,4 +183,23 @@ dependencies {
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:1.9.22'
 
     testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.register('exportNormalReleaseDependencies') {
+    doLast {
+        def outDir = new File(project.buildDir, 'outputs/licenses')
+        outDir.mkdirs()
+        def outFile = new File(outDir, 'normal-release-dependencies.txt')
+        def coords = configurations.getByName('normalReleaseRuntimeClasspath')
+                .resolvedConfiguration
+                .resolvedArtifacts
+                .collect { art ->
+                    def id = art.moduleVersion.id
+                    "${id.group}:${id.name}:${id.version}"
+                }
+                .unique()
+                .sort()
+        outFile.text = coords.join('\n') + '\n'
+        logger.lifecycle("Exported ${coords.size()} normalRelease runtime dependencies -> ${outFile}")
+    }
 }

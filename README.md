@@ -4,9 +4,9 @@
 
 DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看设备状态与配置，按范围安排发布，跟踪执行进度和审计记录。设备端负责上报和执行，服务端按会话、角色和设备范围检查每次请求。
 
-源码仓库 [QF1987/deviceops](https://github.com/QF1987/deviceops)。本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，不含 C++ Agent 或 `libtorrent`）。多平台设备端二进制与安装包暂未发布，计划于后续版本提供。
+源码仓库 [QF1987/deviceops](https://github.com/QF1987/deviceops)。本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`），并在 [GitHub Releases](https://github.com/QF1987/deviceops/releases) 随附预构建的 Guacamole 远程桌面扩展 JAR、Linux Ubuntu 24.04 双 `.deb`（含 `libtorrent` P2P）、Windows x64 P2P `.zip` 套件与 Android 双 ABI 签名 P2P APK（及完整第三方许可包）。macOS `Device Agent.app` 暂以源码构建提供，安装包计划于后续版本跟进。
 
-[快速启动](#15-分钟快速启动) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+[快速启动](#15-分钟快速启动) · [预构建发布产物](#预构建发布产物) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
 ![运维总览展示 39 台演示终端的健康状态、待处理事项和告警](docs/assets/overview.png)
 
@@ -27,7 +27,7 @@ DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看�
 
 在与镜像版本匹配的仓库根目录运行。准备支持 Linux 容器的 Docker 和新版 Compose 插件（`docker compose up --help` 应包含 `--wait`、`--wait-timeout`）。不需要在宿主机安装 Go、Node.js 或 PostgreSQL，也无需接入设备或配置 AI 密钥。
 
-默认从 GHCR 拉取 `ghcr.io/qf1987/deviceops:main`（Linux amd64 / arm64）和官方 `postgres:18.3`。包为 Private 时，先用有读取权限的 GitHub 账号登录 `docker login ghcr.io -u YOUR_GITHUB_USERNAME`，在密码提示中输入具有 `read:packages` 的个人访问令牌（classic）。不要把令牌写进命令、Compose 文件或日志。无包访问权限时可用下方源码方式。
+默认从 GHCR 拉取 `ghcr.io/qf1987/deviceops:main`（Linux amd64 / arm64）和官方 `postgres:18.3`。如需无网或在隔离环境中从源码构建，请展开下方源码方式。
 
 ```sh
 docker compose pull
@@ -42,7 +42,7 @@ docker compose exec -T db cat /bootstrap/admin-password
 
 `stage` 断网复制镜像内的 `device-ctl` 到专用卷。`init` 在 PostgreSQL 镜像中用该程序执行迁移、校验和示例数据初始化。`app` 以非 root 用户运行，使用独立应用角色，不挂载管理口令卷。15 分钟是启动目标，首次下载耗时取决于网络和缓存。
 
-`main` 会随主分支更新。需要固定版本时，在拉取前设置 `DEVICEOPS_IMAGE` 为完整镜像引用，例如 `ghcr.io/qf1987/deviceops@sha256:<摘要>`。推送 Git Tag `v0.1.0-preview` 并成功构建后，也可使用 `ghcr.io/qf1987/deviceops:v0.1.0-preview`。
+`main` 会随主分支更新。需要固定版本时，在拉取前设置 `DEVICEOPS_IMAGE` 为 `ghcr.io/qf1987/deviceops:v0.1.0-preview` 或完整摘要引用 `ghcr.io/qf1987/deviceops@sha256:<摘要>`。
 
 ### 停止、重启和排查
 
@@ -83,15 +83,46 @@ docker compose exec -T db cat /bootstrap/admin-password
 
 </details>
 
+## 预构建发布产物
+
+`v0.1.0-preview` 的 GitHub Release 提供下列预构建文件及统一校验清单 `SHA256SUMS.txt`：
+
+| 产物文件名 | 适用平台与说明 |
+|---|---|
+| `deviceops-android-nav-0.1.0-preview.jar` | 纯 Apache-2.0 Guacamole 远程桌面导航扩展，直接挂载到官方 `guacamole/guacamole:1.5.5` 容器 |
+| `deviceops-agent_0.1.0-preview_ubuntu24.04_amd64.deb` | Ubuntu 24.04 x86_64 无头终端 Agent（含 `libtorrent` P2P） |
+| `deviceops-agent-desktop_0.1.0-preview_ubuntu24.04_amd64.deb` | Ubuntu 24.04 x86_64 桌面终端 Agent（含 `libtorrent` P2P 与 GNOME Wayland/X11/NetworkManager/systemd-logind 适配） |
+| `deviceops-agent-windows-x64-p2p-0.1.0-preview.zip` | Windows x64 终端 Agent P2P 装机套件（含 `install-device-agent.ps1/.cmd`、`DEVICE_AGENT_MANIFEST.txt`、`SHA256SUMS.txt` 与全部 vcpkg 第三方许可原文；**不含** Microsoft VC++ 运行库） |
+| `deviceops-agent-android-0.1.0-preview.apk` | Android 双 ABI（`arm64-v8a`、`armeabi-v7a`）正式签名 P2P APK |
+| `deviceops-agent-android-0.1.0-preview-notices.tar.gz` | Android APK 对应的完整 62 项运行期 Maven 依赖清单与原生库上游许可/NOTICE 原文包 |
+
+下载后请先校验文件摘要：
+
+```sh
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+- **Guacamole 远程桌面扩展**：配合官方镜像运行，无需自建 Guacamole 镜像：
+  ```sh
+  export GUAC_JSON_SECRET=<32位十六进制密钥>
+  export DEVICEOPS_GUAC_EXTENSION_JAR=/path/to/deviceops-android-nav-0.1.0-preview.jar
+  docker compose -f server/deploy/remote-desktop/docker-compose.prebuilt.yml up -d
+  ```
+- **Linux Ubuntu 24.04 x86_64**：使用 `sudo apt-get install ./deviceops-agent_0.1.0-preview_ubuntu24.04_amd64.deb`（桌面环境换用 `-desktop` 包），按需编辑 `/etc/device-agent/config.json` 并启动服务。
+- **Windows x64 P2P 套件**：目标机器需提前自行安装 **Microsoft Visual C++ Redistributable (x64)**（因许可限制套件未捆绑 `vc_redist.x64.exe`）。解压套件后校验 `SHA256SUMS.txt`，按 `install-device-agent.ps1` 说明配置并安装。
+- **Android 双 ABI APK**：安装前可用 `apksigner verify --print-certs` 核对发布签名证书（`CN=alcedo DeviceOps, O=alcedo1987`）SHA-256 指纹：
+  `22:A5:AA:1A:8C:BA:7A:BB:B9:3F:9B:09:B5:E9:A0:F9:28:B3:9C:69:8E:75:44:29:9F:5A:2D:25:21:2A:51:FA`。
+
 ## 平台支持矩阵
 
-| 组件或平台 | 本预览验证范围 |
+| 组件或平台 | 本预览交付与验证范围 |
 |---|---|
-| 服务端与 Web · Docker Compose | 本地 Linux arm64 容器实测服务端镜像冷启动、登录、查询 39 台设备和保留卷重建。Chromium 实测登录、总览、39 台演示设备列表及详情。 |
-| macOS arm64 Agent | 已完成本地 Full 编译与 9 项 CTest。未验收实机接入，不提供安装包。 |
-| Windows Agent | 提供源码和平台脚本。本预览未做 Windows 实机验证。 |
-| Linux Agent | 提供源码。本预览未做 Linux 设备实机验证。 |
-| Android Agent | 提供源码和构建配置。需另备原生依赖及可信 Gradle Wrapper JAR，未验证 APK 和真机。 |
+| 服务端与 Web · Docker Compose | 发布 Linux amd64 / arm64 容器镜像（`ghcr.io/qf1987/deviceops`）。本地 Linux arm64 容器实测冷启动、登录、查询 39 台演示设备和保留卷重建；Chromium 实测登录、总览、设备列表及详情。 |
+| Guacamole 远程桌面扩展 | 发布独立扩展 JAR（`deviceops-android-nav-0.1.0-preview.jar`）与预构建 Compose 配置。已在官方 `guacamole/guacamole:1.5.5` + `guacamole/guacd` 容器实测扩展加载与 `/guacamole/` HTTP 200 就绪。 |
+| Linux Agent (Ubuntu 24.04 x86_64) | 发布 headless 与 desktop 双 `.deb`（含 `libtorrent` P2P）。已完成干净 Ubuntu 24.04 容器安装冒烟，以及对接单仓 `device-ctl` 的隔离 TLS gRPC 心跳、状态/能力上报与 `CommandStream` 稳定连接实测；未含生产物理机现场验收。 |
+| Windows Agent (x64) | 发布 P2P `.zip` 套件（不含 `vc_redist`，零 LGPL DLL）。已完成 Windows 11 VM 全量原生/P2P 单元测试、打包脚本单测、Gate 0 依赖核查，以及对接单仓 `device-ctl` 的隔离 TLS gRPC 接入、`p2p_config` 下发与 `CommandStream` 实测；未含生产现场验收。 |
+| Android Agent (`arm64-v8a` / `armeabi-v7a`) | 发布双 ABI 签名 P2P APK 与第三方许可包。已完成签名校验、NDK `llvm-objdump` seccomp 审计（零 `openat2`）及 Android 34 arm64 AVD 安装、JNI/`libtorrent` 初始化与 gRPC 心跳实测；未含物理真机现场验收。 |
+| macOS arm64 Agent | 已完成本地 Full 编译与 9 项 CTest。暂不提供预编译安装包，计划于后续版本提供。 |
 
 ## 可选 AI CLI
 
@@ -111,7 +142,7 @@ docker compose exec -T db cat /bootstrap/admin-password
 
 Full 是本预览的源码与构建基线。快速启动只运行服务端、Web 和数据库。设备端、独立 CLI、远程桌面和实验功能各有前置条件。旧 Go 模块名和协议导入路径为兼容性保留，仓内模块通过相对路径解析。
 
-完整的[离线构建](release/README.md)目前锁定 macOS arm64 工具和缓存。无 Git 历史的源码包请使用[源码指纹校验流程](docs/build.md#从无-git-历史的源码包构建)。Android 原生依赖和 Gradle Wrapper JAR 需单独准备，详见[第三方清单](THIRD_PARTY_NOTICES.md)。
+完整的[离线构建](release/README.md)目前锁定 macOS arm64 工具和缓存。无 Git 历史的源码包请使用[源码指纹校验流程](docs/build.md#从无-git-历史的源码包构建)。Android 源码已随仓提供经 SHA-256 核验的官方 Gradle 8.5 Wrapper JAR 并固定发行包摘要，可配合 `scripts/release/build-android-apk.sh` 构建，详见[第三方清单](THIRD_PARTY_NOTICES.md)。
 
 ## 许可与反馈
 

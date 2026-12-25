@@ -14,8 +14,6 @@
 #include <libtorrent/session.hpp>
 #include <libtorrent/session_params.hpp>
 #include <libtorrent/settings_pack.hpp>
-#include <libtorrent/sha256.hpp>
-#include <libtorrent/socket_io.hpp>
 #include <libtorrent/torrent_handle.hpp>
 #include <libtorrent/torrent_flags.hpp>
 #include <libtorrent/torrent_info.hpp>
@@ -23,6 +21,7 @@
 
 #ifdef __ANDROID__
 #include <android/log.h>
+#include <libtorrent/sha256.hpp>
 #else
 #include <openssl/evp.h>
 constexpr int ANDROID_LOG_INFO = 4;
@@ -960,10 +959,26 @@ bool verify_sha256_with_retry(const std::string& path,
     return false;
 }
 
-std::string primary_file_path(const lt::torrent_info& torrent, const std::string& save_path) {
-    const auto& files = torrent.files();
+const lt::file_storage& torrent_file_storage(const lt::torrent_info& torrent) {
+#if TORRENT_ABI_VERSION >= 4
+    return torrent.layout();
+#else
+    return torrent.files();
+#endif
+}
+
+std::string primary_file_path(const lt::torrent_info& torrent,
+                              const std::string& save_path,
+                              const std::string& renamed_name = {}) {
+    const auto& files = torrent_file_storage(torrent);
     if (files.num_files() != 1) {
         return std::string();
+    }
+    if (!renamed_name.empty()) {
+        if (save_path.empty()) return renamed_name;
+        const char sep = save_path.back();
+        return (sep == '/' || sep == '\\') ? (save_path + renamed_name)
+                                           : (save_path + "/" + renamed_name);
     }
     return files.file_path(lt::file_index_t{0}, save_path);
 }
@@ -971,12 +986,13 @@ std::string primary_file_path(const lt::torrent_info& torrent, const std::string
 bool resolve_primary_file_path(const lt::torrent_handle& handle,
                                const std::string& save_path,
                                std::string& downloaded_path,
-                               std::string& error) {
+                               std::string& error,
+                               const std::string& renamed_name = {}) {
     const auto torrent = handle.torrent_file();
     if (!torrent) {
         return false;
     }
-    downloaded_path = primary_file_path(*torrent, save_path);
+    downloaded_path = primary_file_path(*torrent, save_path, renamed_name);
     if (downloaded_path.empty()) {
         error = "p2p alpha supports single-file torrents only";
         return false;
@@ -1553,7 +1569,8 @@ void P2PDownloadManager::remove_active_handle_locked(const lt::torrent_handle& h
 #if defined(DEVICE_AGENT_ENABLE_WINDOWS_P2P) || defined(DEVICE_AGENT_TESTING)
 bool P2PDownloadManager::try_handoff_to_owner(std::uint64_t generation,
                                               const lt::torrent_handle& handle,
-                                              const std::string& save_path) {
+                                              const std::string& save_path,
+                                              const std::string& renamed_primary_file) {
     if (!seeding_owner_) {
         return false;
     }
@@ -1568,6 +1585,7 @@ bool P2PDownloadManager::try_handoff_to_owner(std::uint64_t generation,
     // 非 const 元数据。仅复制 KB 级 torrent 元数据，数据文件零复制（D3）。
     candidate.torrent = std::make_shared<lt::torrent_info>(*torrent);
     candidate.save_path = save_path;
+    candidate.renamed_primary_file = renamed_primary_file;
     candidate.admitted_at = std::chrono::steady_clock::now();
     {
         // TTL/ratio 取 admission snapshot（D6：运行中配置变化不追溯生命周期）。
@@ -1679,22 +1697,27 @@ void P2PDownloadManager::run_download(DownloadRequest req,
             lt::error_code ec;
             lt::add_torrent_params params;
             std::string fallback_web_seed_url = is_http_url(req.url) ? req.url : std::string();
+            const std::string primary_renamed = use_package_cache_name ? package_cache_filename(req) : std::string();
             params.save_path = resolve_save_path(req, torrent_source, source.is_magnet);
             if (source.is_magnet) {
                 params = lt::parse_magnet_uri(source.value, ec);
                 params.save_path = resolve_save_path(req, source.value, source.is_magnet);
                 if (ec) {
                     error = "failed to parse magnet URI: " + ec.message();
-                } else if (use_package_cache_name) {
-                    params.renamed_files[lt::file_index_t{0}] = package_cache_filename(req);
+                } else if (!primary_renamed.empty()) {
+                    params.renamed_files[lt::file_index_t{0}] = primary_renamed;
                 }
             } else {
                 auto torrent = std::make_shared<lt::torrent_info>(torrent_source, ec);
                 if (ec) {
                     error = "failed to load torrent: " + ec.message();
                 } else {
-                    if (use_package_cache_name && torrent->files().num_files() == 1) {
-                        torrent->rename_file(lt::file_index_t{0}, package_cache_filename(req));
+                    if (!primary_renamed.empty() && torrent_file_storage(*torrent).num_files() == 1) {
+#if TORRENT_ABI_VERSION >= 4
+                        params.renamed_files[lt::file_index_t{0}] = primary_renamed;
+#else
+                        torrent->rename_file(lt::file_index_t{0}, primary_renamed);
+#endif
                     }
                     params.ti = torrent;
                     if (fallback_web_seed_url.empty()) {
@@ -1705,7 +1728,7 @@ void P2PDownloadManager::run_download(DownloadRequest req,
                         LOG_INFO("P2PDownloadManager: added explicit web seed " + req.url);
                     }
                     has_web_seed_hint = !fallback_web_seed_url.empty();
-	                    downloaded_path = primary_file_path(*torrent, params.save_path);
+	                    downloaded_path = primary_file_path(*torrent, params.save_path, primary_renamed);
 	                    if (downloaded_path.empty()) {
 	                        error = "p2p alpha supports single-file torrents only";
 	                    } else if (!req.expected_sha256.empty() && file_exists(downloaded_path)) {
@@ -1865,7 +1888,7 @@ void P2PDownloadManager::run_download(DownloadRequest req,
                                     lt::alert_cast<lt::metadata_received_alert>(item) != nullptr &&
                                     downloaded_path.empty()) {
                                 if (resolve_primary_file_path(handle, download_save_path,
-                                                              downloaded_path, error)) {
+                                                              downloaded_path, error, primary_renamed)) {
                                     if (callbacks_.on_started) {
                                         callbacks_.on_started(req, downloaded_path);
                                     }
@@ -1891,7 +1914,7 @@ void P2PDownloadManager::run_download(DownloadRequest req,
                         static_cast<int64_t>(status.total_payload_download));
                     if (source.is_magnet && status.has_metadata && downloaded_path.empty()) {
                         if (resolve_primary_file_path(handle, download_save_path,
-                                                      downloaded_path, error)) {
+                                                      downloaded_path, error, primary_renamed)) {
                             if (callbacks_.on_started) {
                                 callbacks_.on_started(req, downloaded_path);
                             }
@@ -1959,7 +1982,7 @@ void P2PDownloadManager::run_download(DownloadRequest req,
                     error = "download cancelled";
                 }
                 if (success && downloaded_path.empty() &&
-                    !resolve_primary_file_path(handle, download_save_path, downloaded_path, error)) {
+                    !resolve_primary_file_path(handle, download_save_path, downloaded_path, error, primary_renamed)) {
                     success = false;
                     if (error.empty()) error = "missing torrent metadata";
                 }
@@ -2063,7 +2086,7 @@ void P2PDownloadManager::run_download(DownloadRequest req,
 #if defined(DEVICE_AGENT_ENABLE_WINDOWS_P2P) || defined(DEVICE_AGENT_TESTING)
                     if (seeding_owner_) {
                         try_handoff_to_owner(generation, handle,
-                                             download_save_path);
+                                             download_save_path, primary_renamed);
                     }
 #endif
                     while (!seeding_owner_ && !generation_stale()) {

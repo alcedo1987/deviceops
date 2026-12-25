@@ -23,21 +23,40 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+if [ -z "${ANDROID_HOME:-}" ]; then
+    for candidate in "${ANDROID_SDK_ROOT:-}" "$HOME/Software/Android/SDK" "$HOME/Library/Android/sdk" "/usr/local/lib/android/sdk"; do
+        if [ -n "$candidate" ] && [ -d "$candidate" ]; then
+            ANDROID_HOME="$candidate"
+            break
+        fi
+    done
+fi
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Software/Android/SDK}"
 NDK_VERSION="${NDK_VERSION:-30.0.14904198}"
 ANDROID_PLATFORM="${ANDROID_PLATFORM:-android-24}"
 ABIS="${ABIS:-arm64-v8a armeabi-v7a}"
 LIBTORRENT_VERSION="${LIBTORRENT_VERSION:-v2.0.11}"
 BOOST_VERSION="${BOOST_VERSION:-1.84.0}"
-BUILD_ROOT="${BUILD_ROOT:-/private/tmp/device-agent-libtorrent-android}"
+BUILD_ROOT="${BUILD_ROOT:-/tmp/device-agent-libtorrent-android}"
 JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)}"
 
 NDK_ROOT="$ANDROID_HOME/ndk/$NDK_VERSION"
 NDK_TOOLCHAIN="$NDK_ROOT/build/cmake/android.toolchain.cmake"
-HOST_TAG="darwin-x86_64"
-if [ "$(uname -m)" = "arm64" ] && [ -d "$NDK_ROOT/toolchains/llvm/prebuilt/darwin-arm64" ]; then
-    HOST_TAG="darwin-arm64"
-fi
+case "$(uname -s)" in
+    Linux)
+        HOST_TAG="linux-x86_64"
+        ;;
+    Darwin)
+        HOST_TAG="darwin-x86_64"
+        if [ "$(uname -m)" = "arm64" ] && [ -d "$NDK_ROOT/toolchains/llvm/prebuilt/darwin-arm64" ]; then
+            HOST_TAG="darwin-arm64"
+        fi
+        ;;
+    *)
+        echo "ERROR: unsupported host OS $(uname -s)" >&2
+        exit 1
+        ;;
+esac
 LLVM_BIN="$NDK_ROOT/toolchains/llvm/prebuilt/$HOST_TAG/bin"
 
 BOOST_UNDERSCORE="${BOOST_VERSION//./_}"
@@ -249,6 +268,19 @@ EOF
     echo "==> Building libtorrent for $ABI"
     cmake --build "$LIBTORRENT_BUILD" -j "$JOBS"
 
+    # Mechanical Gate 0 check: inspect Ninja compiler deps to verify aux_/route.h is never included
+    DEPS_DUMP="$BUILD_ROOT/libtorrent-deps-$ABI.txt"
+    ninja -C "$LIBTORRENT_BUILD" -t deps > "$DEPS_DUMP"
+    grep -q "enum_net\.cpp" "$DEPS_DUMP" || {
+        echo "ERROR: ninja deps missing enum_net.cpp ($ABI)" >&2
+        exit 1
+    }
+    if grep -q "aux_/route\.h" "$DEPS_DUMP"; then
+        echo "ERROR: unexpected inclusion of aux_/route.h in Android libtorrent build ($ABI)" >&2
+        exit 1
+    fi
+    echo "==> Gate 0 include check OK ($ABI): enum_net.cpp audited, zero references to aux_/route.h"
+
     echo "==> Installing libtorrent to $INSTALL_DIR"
     cmake --install "$LIBTORRENT_BUILD"
 
@@ -270,8 +302,25 @@ EOF
         exit 1
     }
 
+    rm -rf "$LIBTORRENT_BUILD" "$BOOST_INSTALL" "$BUILD_ROOT/boost-header-scan/$ABI"
     echo "==> $ABI done"
 done
+
+# Collect upstream third-party license notices
+LIC_DIR="$INSTALL_BASE/THIRD_PARTY_LICENSES"
+rm -rf "$LIC_DIR"
+mkdir -p "$LIC_DIR/libtorrent" "$LIC_DIR/try_signal" "$LIC_DIR/boost"
+cp "$LIBTORRENT_SRC/LICENSE" "$LIC_DIR/libtorrent/LICENSE"
+if [ -f "$LIBTORRENT_SRC/deps/try_signal/LICENSE" ]; then
+    cp "$LIBTORRENT_SRC/deps/try_signal/LICENSE" "$LIC_DIR/try_signal/LICENSE"
+fi
+if [ -f "$BOOST_SRC/LICENSE_1_0.txt" ]; then
+    cp "$BOOST_SRC/LICENSE_1_0.txt" "$LIC_DIR/boost/LICENSE_1_0.txt"
+fi
+
+if [ "${CLEAN_BUILD_DIR:-0}" = "1" ]; then
+    rm -rf "$BUILD_ROOT"
+fi
 
 echo ""
 echo "══════════════════════════════════════════════════════"

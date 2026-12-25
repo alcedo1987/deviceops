@@ -43,6 +43,7 @@ namespace device_agent {
 struct P2PSeedCandidate {
     std::shared_ptr<lt::torrent_info> torrent;
     std::string save_path;
+    std::string renamed_primary_file;
     std::chrono::steady_clock::time_point admitted_at{};
     std::chrono::seconds ttl{0};
     double ratio_limit = 0.0;

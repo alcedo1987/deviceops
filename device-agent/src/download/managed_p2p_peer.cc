@@ -34,7 +34,8 @@ struct PeerSource::Impl {
         pack.set_int(lt::settings_pack::unchoke_slots_limit, 0);
         pack.set_int(lt::settings_pack::choking_algorithm, lt::settings_pack::fixed_slots_choker);
         pack.set_int(lt::settings_pack::connections_limit, 1);
-        pack.set_int(lt::settings_pack::alert_mask, static_cast<int>(lt::alert_category::error | lt::alert_category::status));
+        pack.set_int(lt::settings_pack::alert_mask,
+                     static_cast<int>(static_cast<std::uint32_t>(lt::alert_category::error | lt::alert_category::status)));
         return pack;
     }
 

@@ -1,0 +1,55 @@
+name: 问题反馈 / Bug Report
+description: 反馈服务端、Web 控制台、设备端或 CLI 中的缺陷
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请确认已阅读 [SECURITY.md](https://github.com/QF1987/deviceops/blob/main/SECURITY.md)。
+        **请勿在公开 Issue 中粘贴口令、密钥、令牌、Cookie、真实设备标识或业务数据。**
+  - type: dropdown
+    id: component
+    attributes:
+      label: 受影响组件
+      options:
+        - 服务端 / Docker Compose
+        - Web 控制台
+        - Linux device-agent (.deb)
+        - Windows device-agent (x64 P2P kit)
+        - Android device-agent (APK)
+        - macOS device-agent (源码构建)
+        - Guacamole 远程桌面扩展
+        - AI CLI
+        - 文档或构建脚本
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本与环境
+      description: 预览版本或提交 SHA、操作系统与架构、Docker / Compose 版本
+      placeholder: "例如：v0.1.0-preview / Ubuntu 24.04 x86_64 / Docker 27.x"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 最短复现步骤
+      placeholder: |
+        1. 执行 ...
+        2. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为与实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 脱敏日志或错误输出
+      description: 请先移除口令、Token、内网地址及真实设备信息。
+      render: text

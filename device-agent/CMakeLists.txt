@@ -852,7 +852,6 @@ elseif(WIN32)
         target_compile_options(device-agent PRIVATE /utf-8)
         target_link_libraries(device-agent PRIVATE
             windows_session
-            $<$<BOOL:${DEVICE_AGENT_REMOTE_DESKTOP}>:remote_desktop_runtime>
             Threads::Threads
             protobuf::libprotobuf
             gRPC::grpc++
@@ -867,6 +866,9 @@ elseif(WIN32)
             iphlpapi
             advapi32
         )
+        if(DEVICE_AGENT_REMOTE_DESKTOP)
+            target_link_libraries(device-agent PRIVATE remote_desktop_runtime)
+        endif()
         add_terminal_file_io()
         add_terminal_config_runtime("${GEN_WINDOWS_DIR}")
 

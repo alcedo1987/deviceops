@@ -203,7 +203,8 @@ private:
     // 不做种也不反转已发出的 release success（D2/D7/D9）。
     bool try_handoff_to_owner(std::uint64_t generation,
                               const lt::torrent_handle& handle,
-                              const std::string& save_path);
+                              const std::string& save_path,
+                              const std::string& renamed_primary_file = {});
 
     mutable std::mutex mu_;
     mutable std::mutex state_mu_;

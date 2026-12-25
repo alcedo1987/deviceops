@@ -1,0 +1,24 @@
+name: 功能建议 / Feature Request
+description: 提出新功能、平台适配或文档改进建议
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 场景与问题
+      description: 描述你遇到的运维或开发场景，以及现有能力无法覆盖之处。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望方案
+      description: 你建议的接口、交互、配置或架构方向。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案或兼容性影响
+      description: 是否涉及协议（proto/）、数据库迁移或现有设备端兼容性？
