@@ -5,6 +5,7 @@ import { CommandMenu } from "./CommandMenu.jsx";
 import { AssistantBuddy } from "./AssistantBuddy.jsx";
 import { PasswordDialog } from "../pages/PasswordDialog.jsx";
 import { ProfileSignOutDialog } from "../pages/ProfileSecurity.jsx";
+import { BrandMark } from "../shared/BrandMark.jsx";
 import { Overlay, OverlayHost } from "../shared/OverlayHost.jsx";
 import { consoleHref } from "./route.mjs";
 
@@ -28,7 +29,7 @@ function Sidebar({ groups, active, identity, profileDisplayName, homeHref, prefe
   return <>
     <div className="ops-brand">
       <a href={homeHref} aria-label="DeviceOps Jarvis · 首页">
-        <span className="ops-brand-mark"><Workflow size={18} aria-hidden="true"/></span>
+        <span className="ops-brand-mark"><BrandMark size={18}/></span>
         <strong className="ops-sidebar-text">DeviceOps Jarvis</strong>
       </a>
       {!drawer && !collapsed && <button type="button" title={toggleLabel} aria-label={toggleLabel}

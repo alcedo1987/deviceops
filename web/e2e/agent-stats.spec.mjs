@@ -11,7 +11,8 @@ const statsGrant = "agent.stats.read";
 const reference = new Date("2026-12-11T06:00:00Z");
 const dayMS = 24 * 60 * 60 * 1000;
 const reportStart = { day: Date.UTC(2026, 11, 10), week: Date.UTC(2026, 10, 30) };
-const permitPaths = new Set([previewPath, previewPath + "/app.js", previewPath + "/app.css", "/favicon.ico"]);
+const permitPaths = new Set([previewPath, previewPath + "/app.js", previewPath + "/app.css",
+  "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"]);
 const heartbeat = { phrase: "怎样理解心跳超时口径", phrase_key: "heartbeat_policy", phrase_version: 2 };
 const coverage = { schema: 1, catalog_revision: 2, entries: [
   { phrase_key: "heartbeat_policy", phrase_version: 2, state: "candidate" },

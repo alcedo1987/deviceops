@@ -91,6 +91,9 @@ const portal = new URL("./dist/portal/", import.meta.url);
 await mkdir(portal, { recursive: true });
 const input = name => readFile(new URL("./portal/" + name, import.meta.url), "utf8");
 const save = (name, text) => writeFile(new URL(name, portal), text);
+for (const name of ["favicon.svg", "favicon.ico", "apple-touch-icon.png"]) {
+  await save(name, await readFile(new URL("./portal/" + name, import.meta.url)));
+}
 const login = await input("login.html");
 for (const rejected of [false, true]) {
   await save(rejected ? "login-error.html" : "login.html", login
@@ -108,6 +111,9 @@ const pages = {
 for (const [name, [title, body]] of Object.entries(pages)) {
   await save(name + ".html", '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + ' · DeviceOps</title>' +
+    '<link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16 32x32">' +
+    '<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">' +
+    '<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">' +
     '<link rel="stylesheet" href="/ui/portal.css"><script defer src="/ui/portal.js"></script></head>' +
     '<body><main><header>DeviceOps</header><h1>' + title + '</h1>' + body + '<p role="status"></p></main></body></html>\n');
 }

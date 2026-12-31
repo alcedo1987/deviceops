@@ -143,12 +143,14 @@ func TestLoginPageNotProtected(t *testing.T) {
 	t.Setenv(authBasicCredentialsEnv, "ops:secret")
 	mock := store.NewMockStore()
 	handler := AuthMiddleware(SetupRouter(NewServer(mock, nil, "")), mock)
-	req := httptest.NewRequest(http.MethodGet, "/login?redirect=http://127.0.0.1:7777/cb", nil)
-	req.RemoteAddr = "192.168.1.10:12345"
-	rr := httptest.NewRecorder()
-	handler.ServeHTTP(rr, req)
-	if rr.Code == http.StatusUnauthorized {
-		t.Fatalf("/login 不应被鉴权拦截")
+	for _, path := range []string{"/login?redirect=http://127.0.0.1:7777/cb", "/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"} {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		req.RemoteAddr = "192.0.2.1:12345"
+		rr := httptest.NewRecorder()
+		handler.ServeHTTP(rr, req)
+		if rr.Code != http.StatusOK || rr.Header().Get("WWW-Authenticate") != "" || rr.Header().Get("Set-Cookie") != "" {
+			t.Errorf("匿名访问 %s 应直接返回 200，无认证挑战或会话，实际状态 %d", path, rr.Code)
+		}
 	}
 }
 

@@ -374,31 +374,34 @@ func (srv *Server) handleSetupPublic(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "SETUP_UNAVAILABLE", "请使用配置的 HTTPS 装机地址")
 		return
 	}
+	var asset, mime string
 	switch r.URL.Path {
-	case "/setup", "/setup/assets/setup.js", "/setup/assets/setup.css":
-		if !setupMethod(w, r, http.MethodGet) {
-			return
-		}
-		if _, ok := setupQuery(r); !ok {
-			http.NotFound(w, r)
-			return
-		}
-		asset, mime := "index.html", "text/html; charset=utf-8"
-		if r.URL.Path == "/setup/assets/setup.js" {
-			asset, mime = "setup.js", "text/javascript; charset=utf-8"
-		} else if r.URL.Path == "/setup/assets/setup.css" {
-			asset, mime = "setup.css", "text/css; charset=utf-8"
-		}
-		data, err := webui.ReadFile("setup_static/" + asset)
-		if err != nil {
-			setupError(w, err, true)
-			return
-		}
-		w.Header().Set("Content-Type", mime)
-		_, _ = w.Write(data)
+	case "/setup":
+		asset, mime = "setup_static/index.html", "text/html; charset=utf-8"
+	case "/setup/assets/setup.js":
+		asset, mime = "setup_static/setup.js", "text/javascript; charset=utf-8"
+	case "/setup/assets/setup.css":
+		asset, mime = "setup_static/setup.css", "text/css; charset=utf-8"
+	case "/setup/assets/favicon.svg":
+		asset, mime = "portal/favicon.svg", "image/svg+xml"
 	default:
 		srv.setup.publicAction(w, r)
+		return
 	}
+	if !setupMethod(w, r, http.MethodGet) {
+		return
+	}
+	if _, ok := setupQuery(r); !ok {
+		http.NotFound(w, r)
+		return
+	}
+	data, err := webui.ReadFile(asset)
+	if err != nil {
+		setupError(w, err, true)
+		return
+	}
+	w.Header().Set("Content-Type", mime)
+	_, _ = w.Write(data)
 }
 
 func setupValidSHA(v string) bool {

@@ -40,6 +40,20 @@ class WebAssets(unittest.TestCase):
         with self.assertRaisesRegex(Refused, "inventory"):
             check_review(self.root)
 
+    def test_icon_sources_participate_in_review(self):
+        (self.root / "release").mkdir()
+        portal = self.root / "web/portal"
+        portal.mkdir()
+        for name in ("favicon.svg", "favicon.ico", "apple-touch-icon.png"):
+            with self.subTest(name=name):
+                self.assertIn("portal/" + name, TARGETS)
+                icon = portal / name
+                icon.write_bytes(b"old")
+                sync_review(self.root)
+                icon.write_bytes(b"changed")
+                with self.assertRaisesRegex(Refused, "stale"):
+                    check_review(self.root)
+
     def test_check_then_sync(self):
         self.assertEqual(compare(self.root), 0)
         for name in ("setup_static/index.html", "recovery_preview/app.js", "catalogs/catalog.json"):

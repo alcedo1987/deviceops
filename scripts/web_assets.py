@@ -7,9 +7,14 @@ import sys
 
 from monorepo import ROOT, Refused, encode, read_regular, require, sha
 
+PORTAL = ("login.html", "login-error.html", "remote.html", "remote-expired.html",
+          "expired.html", "denied.html", "share.html", "board.html",
+          "board.js", "board.css", "portal.js", "portal.css",
+          "favicon.svg", "favicon.ico", "apple-touch-icon.png")
 ASSETS = (
     "recovery_preview/index.html", "recovery_preview/app.js", "recovery_preview/app.css",
     "setup_static/index.html", "setup_static/setup.js", "setup_static/setup.css",
+    *("portal/" + name for name in PORTAL),
 )
 CATALOGS = (
     "catalog.json", "cases.catalog.json", "release-canary.catalog.json",
@@ -18,10 +23,6 @@ CATALOGS = (
 DEST = "server/internal/webui/dist/"
 MANIFEST = "release/web-assets.json"
 TARGETS = {name: DEST + name for name in ASSETS}
-PORTAL = ("login.html", "login-error.html", "remote.html", "remote-expired.html",
-          "expired.html", "denied.html", "share.html", "board.html",
-          "board.js", "board.css", "portal.js", "portal.css")
-TARGETS.update({"portal/" + name: DEST + "portal/" + name for name in PORTAL})
 TARGETS.update({"catalogs/" + name: "web/" + name for name in CATALOGS})
 
 
@@ -88,7 +89,7 @@ def reviewed(root):
             continue
         for path in files_in(item) if item.is_dir() else [item]:
             name = path.relative_to(web).as_posix()
-            if name.endswith((".mjs", ".jsx", ".css", ".html", ".js", ".json", ".txt")):
+            if name.endswith((".mjs", ".jsx", ".css", ".html", ".js", ".json", ".txt", ".svg", ".ico", ".png")):
                 inputs[name] = sha(read_regular(web, name, 16 << 20))
     return encode({"format": 1, "sources": sha(encode(inputs)), "outputs": outputs})
 
@@ -131,6 +132,6 @@ if __name__ == "__main__":
             if args.action != "embedded":
                 compare(ROOT)
             check_review(ROOT)
-            print(f"{len(ASSETS) + len(PORTAL)} Web assets, {len(CATALOGS)} catalogs, {count} updated")
+            print(f"{len(ASSETS)} Web assets, {len(CATALOGS)} catalogs, {count} updated")
     except (Refused, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         sys.exit(f"REFUSED: {exc}")

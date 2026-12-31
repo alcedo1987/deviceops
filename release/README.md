@@ -35,7 +35,7 @@ python3 -B scripts/pair-ci.py verify --run local01 --sha256 "$EXPECTED_SHA256"
 |---|---|
 | 协议 | 复用根 `scripts/proto.py check`、布局和 P5 合成回归。完整重新生成另用 `scripts/proto.py verify`，需要额外的历史插件 |
 | 服务端 | 编译 device-ctl 和 protected-host，测试 internal/cmd、internal/server 与 internal/webui 的嵌入内容，编译 internal/protectedhost 和 protectedproto，另跑历史夹具离线测试 |
-| Web 与 CLI | 独立重建 Web，校验 18 份静态资源与 6 份目录 JSON 及其源文件摘要，Go 测试用重建结果核对控制台及装机页嵌入和 HTTP 响应。运行含两份 A2UI 校验的 Web Node 测试与 CLI 合成报表读取。重新编译 CLI 三个工作区，保留 JS 比对文件，含测试代码 |
+| Web 与 CLI | 独立重建 Web，校验 21 份静态资源与 6 份目录 JSON 及其源文件摘要，Go 测试用重建结果核对控制台及装机页嵌入和 HTTP 响应。运行含两份 A2UI 校验的 Web Node 测试与 CLI 合成报表读取。重新编译 CLI 三个工作区，保留 JS 比对文件，含测试代码 |
 | 设备端 | Release 配置构建 device-agent，执行文件与配置相关七项 CTest，另验能力清单。另编译 protected-native-worker、C++ protected-broker-release 及两份受保护协议静态库，库仅检查编译兼容性 |
 | 可选扩展 | `build` 与 `verify` 同时加 `--with-go-broker` 要求额外产出 Go protected-broker。需要完整的 protected-transport 模块缓存，含 golang.org/x/sys v0.47.0。缺包时构建失败，不能用标准清单替代 |
 

@@ -40,9 +40,7 @@ func TestJarvisConsoleStatsBrowser(t *testing.T) {
 			_, _ = w.Write(body)
 		})
 	}
-	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusNoContent)
-	})
+	webui.Register(mux)
 	host := httptest.NewServer(mux)
 	defer host.Close()
 	if !strings.HasPrefix(host.URL, "http://127.0.0.1:") {

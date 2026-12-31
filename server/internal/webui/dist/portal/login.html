@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeviceOps 登录</title>
+<link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="16x16 32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <style>
   :root {
     color-scheme: light;
@@ -33,16 +36,13 @@
   .login-mark {
     flex: none;
     display: grid;
-    grid-template-columns: repeat(2, .375rem);
-    place-content: center;
-    gap: .1875rem;
+    place-items: center;
+    color: #fff;
     width: 2.75rem;
     height: 2.75rem;
     background: #21182f;
     border-radius: .625rem;
   }
-  .login-mark span { height: .375rem; border-radius: .09375rem; background: #f9f2ff; }
-  .login-mark span:last-child { background: #b99ae8; }
   h1 { margin: 0; font-size: 1.625rem; line-height: 1.2; letter-spacing: -.025em; }
   .login-subtitle { margin: .25rem 0 0; color: #6b6277; font-size: .875rem; }
   .login-form { display: grid; gap: 1.125rem; }
@@ -86,7 +86,12 @@
 <body>
 <main class="login-card" aria-labelledby="login-title">
   <header class="login-header">
-    <span class="login-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+    <span class="login-mark" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 64 64">
+        <path fill="currentColor" fill-rule="evenodd"
+          d="M5 24 18 14Q32 4 42 22L60 28 39 30 29 37H38Q33 55 7 55Q9 42 24 31H10L21 24Z M36 22a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z"/>
+      </svg>
+    </span>
     <div>
       <h1 id="login-title">DeviceOps</h1>
       <p class="login-subtitle">控制台登录</p>

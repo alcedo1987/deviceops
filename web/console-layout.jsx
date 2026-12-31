@@ -1,7 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Activity, ArrowLeft, ChevronRight, GitBranch, Layers3, LayoutGrid, ListChecks, Monitor, Radio, Workflow } from "lucide-react";
+import { Activity, ArrowLeft, ChevronRight, GitBranch, Layers3, LayoutGrid, ListChecks, Monitor, Radio } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
+import { BrandMark } from "./shared/BrandMark.jsx";
 import { previewPath } from "./client.mjs";
 import { reviewURL } from "./release-client.mjs";
 import { shadowURL } from "./shadow-client.mjs";
@@ -133,7 +134,7 @@ export function ConsoleLayout({ active, modules, route, navigate, children }) {
 
   return <div className="jarvis-console" onClick={followLink}>
     <aside className="jarvis-sidebar">
-      <a className="jarvis-brand" href={modules.unified ? taskLink() : previewPath}><Workflow size={19} aria-hidden="true"/>DeviceOps Jarvis</a>
+      <a className="jarvis-brand" href={modules.unified ? taskLink() : previewPath}><BrandMark size={19}/>DeviceOps Jarvis</a>
       <nav className="jarvis-menu" aria-label="Jarvis 工作台导航">
         {menuGroups.map(group => {
           const visible = group.pages.filter(page => allowsConsoleRoute(page.id, modules));

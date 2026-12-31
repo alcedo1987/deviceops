@@ -1,7 +1,7 @@
 import { hasAction, hasGlobalAction } from "./capabilities.mjs";
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Workflow } from "lucide-react";
+import { BrandMark } from "../shared/BrandMark.jsx";
 import { ConsoleNotice } from "../console-layout.jsx";
 import { AlertsLogs } from "../pages/AlertsLogs.jsx";
 import { AISettings } from "../pages/AISettings.jsx";
@@ -128,7 +128,7 @@ export function ConsoleApp({ enrollmentPreview, peoplePreview, terminalPolicyPre
   const current = useConsoleSession();
   const session = terminalPolicyPreview ? { ...current, modules: { ...current.modules, terminalPolicyPreview: true } } : current;
   if (session.status !== "ready") return <main className="ops-session-screen">
-    <div><Workflow size={26} aria-hidden="true"/><h1>DeviceOps Jarvis</h1></div>
+    <div><BrandMark size={26}/><h1>DeviceOps Jarvis</h1></div>
     {statusView(session)}
   </main>;
   return <AuthorizedConsole key={session.version} {...{ session, enrollmentPreview, distributionPreview, deviceDetailPreview, profilePreview, agentPreview }} initialPeoplePreview={peoplePreview}

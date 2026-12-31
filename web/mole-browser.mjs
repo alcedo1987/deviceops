@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { authorityFixture } from "./e2e/authority-fixture.mjs";
 import { moleProcessFixture, moleTelemetryFixture, moleVectors } from "./e2e/mole-fixture.mjs";
 
 const moduleRoot = process.env.DEVICEOPS_MOLE_NODE_MODULES;
@@ -19,7 +21,6 @@ const processPath = mole + "/processes";
 const profilePath = mole + "/process-profile";
 const whoami = "/api/v1/ops/auth/whoami";
 const actions = ["mole.process.manage", "mole.process.read", "mole.read"];
-const legacy = { user_id: "mole-fixture", username: "Mole 测试", role: "admin", scope_mode: "global", label_grants: [] };
 const device = { id: deviceID, name: "Mole 测试设备", status: "online", capabilities: { supported_features: ["mole_telemetry_v1"] } };
 const artifacts = new URL("./dist/recovery_preview/", import.meta.url);
 const [html, js, css] = await Promise.all(["index.html", "app.js", "app.css"].map(file => readFile(new URL(file, artifacts), "utf8")));
@@ -44,13 +45,21 @@ async function run(width) {
     if (url.origin !== origin) { external.push(url.origin); return route.abort(); }
     if (req.method() === "GET") {
       reads.push(path);
+      if (["/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"].includes(path)) {
+        return route.fulfill({
+          path: fileURLToPath(new URL("../portal" + path, artifacts)),
+          contentType: path === "/favicon.ico" ? "image/x-icon" : undefined,
+        });
+      }
       if (path === preview) return route.fulfill({ contentType: "text/html; charset=utf-8", body: boot });
       if (path === preview + "/app.js") return route.fulfill({ contentType: "text/javascript; charset=utf-8", body: js });
       if (path === preview + "/app.css") return route.fulfill({ contentType: "text/css; charset=utf-8", body: css });
-      if (path === whoami) return json(route, enabled ? { ...legacy, capabilities: grants,
-        rbac_management_enabled: false,
-        authz_version: version, capabilities_sha256: (version === "1" ? "a" : "b").repeat(64) } : legacy);
-      if (path === devicePath) return json(route, device);
+      const allowedActions = ["device.read", ...(enabled ? grants : [])];
+      if (path === whoami) return json(route, authorityFixture(allowedActions, {
+        user_id: "mole-fixture", username: "Mole 测试", rbac_management_enabled: false,
+        authz_version: version, capabilities_sha256: (version === "1" ? "a" : "b").repeat(64),
+      }));
+      if (path === devicePath) return json(route, { ...device, allowed_actions: allowedActions });
       if (path === devices) return json(route, { page: 1, page_size: 50, total: 1, devices: [{ ...device, organization_path: [] }] });
       if ([devicePath + "/terminal", devicePath + "/terminal/network", devicePath + "/stats"].includes(path)) return json(route, {});
       if (path === mole && grants.includes("mole.read")) {
@@ -79,7 +88,6 @@ async function run(width) {
       profile = { revision: profile.revision + 1, mode: body.mode, alias_ids: body.alias_ids };
       return json(route, profile);
     }
-    if (path === "/favicon.ico") return route.fulfill({ status: 204 });
     unexpected.push(req.method() + " " + path);
     return json(route, {}, 404);
   });

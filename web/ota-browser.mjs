@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   approval, artifact, attemptID, draft, file, firstDevice, initialVersion, job, jobID, legacyArtifact, manifestDigest,
   phaseID, preview, previewDigest, secondDevice, target,
@@ -47,6 +48,12 @@ async function run(width) {
     if (url.origin !== origin) { external.push(url.origin); return route.abort(); }
     if (req.method() === "GET") {
       reads.push(path);
+      if (["/favicon.ico", "/favicon.svg", "/apple-touch-icon.png"].includes(path)) {
+        return route.fulfill({
+          path: fileURLToPath(new URL("../portal" + path, fixtures)),
+          contentType: path === "/favicon.ico" ? "image/x-icon" : undefined,
+        });
+      }
       if (path === shell) return route.fulfill({
         contentType: "text/html; charset=utf-8",
         body: html.replace("</head>", meta(rollout ? ["ota"] : []) + "</head>"),
@@ -120,7 +127,6 @@ async function run(width) {
         return json(route, currentJob());
       }
     }
-    if (path === "/favicon.ico") return route.fulfill({ status: 204 });
     unexpected.push(req.method() + " " + path);
     return json(route, {}, 404);
   });

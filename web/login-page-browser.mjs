@@ -50,7 +50,25 @@ try {
   const save = async suffix => {
     if (captures) await page.screenshot({ path: path.join(captures, "login-" + width + suffix + ".png"), animations: "disabled" });
   };
+  const icon = await context.request.get(origin + "/favicon.svg", { maxRedirects: 0 });
+  assert.equal(icon.status(), 200);
+  assert.equal(icon.headers()["content-type"], "image/svg+xml");
+  const silhouette = await page.evaluate(source => {
+    const svg = new DOMParser().parseFromString(source, "image/svg+xml");
+    return svg.querySelector("path")?.getAttribute("d");
+  }, await icon.text());
+  assert.ok(silhouette);
+  async function checkMark(selector) {
+    const svg = page.locator(selector + " svg").first();
+    assert.equal(await svg.getAttribute("viewBox"), "0 0 64 64");
+    assert.equal(await svg.locator("> *").count(), 1);
+    const path = svg.locator("path");
+    assert.equal(await path.getAttribute("fill"), "currentColor");
+    assert.equal(await path.getAttribute("fill-rule"), "evenodd");
+    assert.equal(await path.getAttribute("d"), silhouette);
+  }
   async function checkLayout() {
+    await checkMark(".login-mark");
     const bounds = await card.boundingBox();
     assert.ok(bounds && bounds.x >= 16 && bounds.y >= 16 && bounds.width <= 432);
     assert.ok(Math.abs(bounds.x + bounds.width / 2 - width / 2) <= 1);
@@ -118,6 +136,7 @@ try {
   await page.waitForURL(url => url.origin === origin && url.pathname === "/dashboard/recovery-preview" &&
     url.searchParams.get("view") === "enrollments" && url.searchParams.get("status") === "pending" && !url.searchParams.has("token"));
   await page.getByRole("region", { name: "注册记录", exact: true }).waitFor();
+  if (width === 1440) await checkMark(".ops-brand-mark");
   const cookies = (await context.cookies()).filter(cookie => cookie.name === "dashboard_auth_token_v1");
   assert.deepEqual(cookies.map(cookie => [cookie.path, cookie.httpOnly, cookie.sameSite]).sort(),
     [["/api/v1/ops", true, "Lax"], ["/dashboard", true, "Lax"]]);

@@ -20,22 +20,35 @@ func TestSetupEmbedMatchesBuild(t *testing.T) {
 	if dir == "" {
 		dir = "../webui/dist/setup_static"
 	}
-	for _, item := range []struct{ name, route, media string }{
-		{"index.html", "/setup", "text/html; charset=utf-8"},
-		{"setup.js", "/setup/assets/setup.js", "text/javascript; charset=utf-8"},
-		{"setup.css", "/setup/assets/setup.css", "text/css; charset=utf-8"},
+	portalDir := os.Getenv("DEVICEOPS_PORTAL_BUILD_DIR")
+	if portalDir == "" {
+		portalDir = "../webui/dist/portal"
+	}
+	for _, item := range []struct{ dir, name, route, media string }{
+		{dir, "setup_static/index.html", "/setup", "text/html; charset=utf-8"},
+		{dir, "setup_static/setup.js", "/setup/assets/setup.js", "text/javascript; charset=utf-8"},
+		{dir, "setup_static/setup.css", "/setup/assets/setup.css", "text/css; charset=utf-8"},
+		{portalDir, "portal/favicon.svg", "/setup/assets/favicon.svg", "image/svg+xml"},
 	} {
-		t.Run(item.name, func(t *testing.T) {
-			built, err := os.ReadFile(filepath.Join(dir, item.name))
+		t.Run(filepath.Base(item.name), func(t *testing.T) {
+			built, err := os.ReadFile(filepath.Join(item.dir, filepath.Base(item.name)))
 			if err != nil {
 				t.Fatal(err)
 			}
-			embedded, err := webui.ReadFile("setup_static/" + item.name)
+			embedded, err := webui.ReadFile(item.name)
 			if err != nil {
 				t.Fatal(err)
 			}
 			if len(built) == 0 || !bytes.Equal(built, embedded) {
 				t.Fatal("setup build and embed differ")
+			}
+			if item.route == "/setup" {
+				head, _, ok := strings.Cut(string(embedded), "</head>")
+				if !ok || !strings.Contains(head, `href="/setup/assets/favicon.svg"`) ||
+					strings.Count(head, `rel="icon"`) != 1 || strings.Contains(head, `href="/favicon`) ||
+					strings.Contains(head, `href="/apple-touch-icon`) {
+					t.Fatal("setup must load its icon only from the isolated assets namespace")
+				}
 			}
 			t.Logf("%s: %x (%d bytes)", item.name, sha256.Sum256(built), len(built))
 			req := httptest.NewRequest("GET", "https://setup.test"+item.route, nil)
@@ -51,7 +64,7 @@ func TestSetupEmbedMatchesBuild(t *testing.T) {
 			}
 			csp := h.Get("Content-Security-Policy")
 			if !strings.Contains(csp, "default-src 'none'") || !strings.Contains(csp, "frame-ancestors 'none'") ||
-				strings.Contains(csp, "unsafe-") {
+				!strings.Contains(csp, "img-src 'self';") || strings.Contains(csp, "unsafe-") || strings.Contains(csp, "data:") {
 				t.Fatal("public setup CSP is not isolated")
 			}
 		})
@@ -74,6 +87,12 @@ func TestSetupPublicNamespaceRejectsInsecureOrNoncanonicalRoutes(t *testing.T) {
 		{"escaped", "GET", "https://setup.test/%73etup", 404},
 		{"wrong-method", "GET", "https://setup.test/setup/api/redeem", 405},
 		{"query-credential", "GET", "https://setup.test/setup?token=forbidden", 404},
+		{"icon-plain", "GET", "http://setup.test/setup/assets/favicon.svg", 403},
+		{"icon-other-host", "GET", "https://other.test/setup/assets/favicon.svg", 403},
+		{"icon-query", "GET", "https://setup.test/setup/assets/favicon.svg?v=1", 404},
+		{"icon-escaped", "GET", "https://setup.test/setup/assets/%66avicon.svg", 404},
+		{"icon-wrong-method", "POST", "https://setup.test/setup/assets/favicon.svg", 405},
+		{"icon-not-listed", "GET", "https://setup.test/setup/assets/favicon.ico", 404},
 	} {
 		t.Run(item.name, func(t *testing.T) {
 			req := httptest.NewRequest(item.method, item.url, nil)
