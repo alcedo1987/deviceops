@@ -1,5 +1,5 @@
 # Local Developer Preview. Use compose.build.yaml to build from source.
-x-server-image: &server-image "${DEVICEOPS_IMAGE:-ghcr.io/qf1987/deviceops:main}"
+x-server-image: &server-image "${DEVICEOPS_IMAGE:-ghcr.io/alcedo1987/deviceops:main}"
 
 services:
   stage:

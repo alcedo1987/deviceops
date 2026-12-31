@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/qf1987/deviceops
+  IMAGE: ghcr.io/alcedo1987/deviceops
   PLATFORMS: linux/amd64,linux/arm64
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
           push: false
 
   publish:
-    if: github.event_name != 'pull_request' && github.repository == 'QF1987/deviceops'
+    if: github.event_name != 'pull_request' && github.repository == 'alcedo1987/deviceops'
     name: Publish server image
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -88,7 +88,7 @@ jobs:
             type=ref,event=tag
             type=sha
           labels: |
-            org.opencontainers.image.source=https://github.com/QF1987/deviceops
+            org.opencontainers.image.source=https://github.com/alcedo1987/deviceops
             org.opencontainers.image.licenses=Apache-2.0
             org.opencontainers.image.version=${{ env.VERSION }}
       - id: build

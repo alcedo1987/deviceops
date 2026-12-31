@@ -4,7 +4,7 @@
 
 ## Go 服务端容器
 
-本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`）。多平台预构建设备端与远程桌面扩展产物见下方独立章节；macOS 设备端安装包计划于后续版本提供。
+本预览提供 Go 服务端容器镜像（`ghcr.io/alcedo1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`）。多平台预构建设备端与远程桌面扩展产物见下方独立章节；macOS 设备端安装包计划于后续版本提供。
 
 - 镜像内 `/licenses/` 包含项目的 `LICENSE`、`NOTICE` 和本清单。仓内共享协议模块同用项目许可。嵌入 Web 资源中的声明随服务端一起保留。
 - `/licenses/go/` 提供 Go 运行库许可、专利声明、版本与标准库所带依赖声明。`/licenses/modules.txt` 是目标架构下的外部模块列表，`/licenses/modules/<路径>@<版本>/` 保留上游许可、NOTICE 等原文。构建时将 `go list -deps` 与二进制中的模块记录核对。下方全仓依赖表的范围大于该镜像。

@@ -168,7 +168,7 @@ UNIT
   cat > "$pkg_root/usr/share/doc/$pkg_name/copyright" <<'COPY'
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: alcedo DeviceOps
-Source: https://github.com/QF1987/deviceops
+Source: https://github.com/alcedo1987/deviceops
 
 Files: *
 Copyright: 2026 alcedo1987
@@ -376,7 +376,7 @@ EOF
     echo "Architecture: $ARCH"
     echo "Installed-Size: $installed_kb"
     echo "Maintainer: alcedo1987 <qqfxzq@gmail.com>"
-    echo "Homepage: https://github.com/QF1987/deviceops"
+    echo "Homepage: https://github.com/alcedo1987/deviceops"
     echo "Depends: $shlibs_dep"
     [[ -n "$recommends_line" ]] && echo "$recommends_line"
     [[ -n "$provides_line" ]] && echo "$provides_line"

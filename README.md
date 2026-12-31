@@ -4,7 +4,7 @@
 
 DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看设备状态与配置，按范围安排发布，跟踪执行进度和审计记录。设备端负责上报和执行，服务端按会话、角色和设备范围检查每次请求。
 
-源码仓库 [QF1987/deviceops](https://github.com/QF1987/deviceops)。本预览提供 Go 服务端容器镜像（`ghcr.io/qf1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`），并在 [GitHub Releases](https://github.com/QF1987/deviceops/releases) 随附预构建的 Guacamole 远程桌面扩展 JAR、Linux Ubuntu 24.04 双 `.deb`（含 `libtorrent` P2P）、Windows x64 P2P `.zip` 套件与 Android 双 ABI 签名 P2P APK（及完整第三方许可包）。macOS `Device Agent.app` 暂以源码构建提供，安装包计划于后续版本跟进。
+源码仓库 [alcedo1987/deviceops](https://github.com/alcedo1987/deviceops)。本预览提供 Go 服务端容器镜像（`ghcr.io/alcedo1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`），并在 [GitHub Releases](https://github.com/alcedo1987/deviceops/releases) 随附预构建的 Guacamole 远程桌面扩展 JAR、Linux Ubuntu 24.04 双 `.deb`（含 `libtorrent` P2P）、Windows x64 P2P `.zip` 套件与 Android 双 ABI 签名 P2P APK（及完整第三方许可包）。macOS `Device Agent.app` 暂以源码构建提供，安装包计划于后续版本跟进。
 
 [快速启动](#15-分钟快速启动) · [预构建发布产物](#预构建发布产物) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
@@ -27,7 +27,7 @@ DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看�
 
 在与镜像版本匹配的仓库根目录运行。准备支持 Linux 容器的 Docker 和新版 Compose 插件（`docker compose up --help` 应包含 `--wait`、`--wait-timeout`）。不需要在宿主机安装 Go、Node.js 或 PostgreSQL，也无需接入设备或配置 AI 密钥。
 
-默认从 GHCR 拉取 `ghcr.io/qf1987/deviceops:main`（Linux amd64 / arm64）和官方 `postgres:18.3`。如需无网或在隔离环境中从源码构建，请展开下方源码方式。
+默认从 GHCR 拉取 `ghcr.io/alcedo1987/deviceops:main`（Linux amd64 / arm64）和官方 `postgres:18.3`。如需无网或在隔离环境中从源码构建，请展开下方源码方式。
 
 ```sh
 docker compose pull
@@ -43,7 +43,7 @@ docker compose exec -T db cat /bootstrap/admin-password
 
 `stage` 断网复制镜像内的 `device-ctl` 到专用卷。`init` 在 PostgreSQL 镜像中用该程序执行迁移、校验和示例数据初始化。`app` 以非 root 用户运行，使用独立应用角色，不挂载管理口令卷。15 分钟是启动目标，首次下载耗时取决于网络和缓存。
 
-`main` 会随主分支更新。需要固定版本时，在拉取前设置 `DEVICEOPS_IMAGE` 为 `ghcr.io/qf1987/deviceops:v0.1.0-preview` 或完整摘要引用 `ghcr.io/qf1987/deviceops@sha256:<摘要>`。
+`main` 会随主分支更新。需要固定版本时，在拉取前设置 `DEVICEOPS_IMAGE` 为 `ghcr.io/alcedo1987/deviceops:v0.1.0-preview` 或完整摘要引用 `ghcr.io/alcedo1987/deviceops@sha256:<摘要>`。
 
 ### 停止、重启和排查
 
@@ -118,7 +118,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 
 | 组件或平台 | 本预览交付与验证范围 |
 |---|---|
-| 服务端与 Web · Docker Compose | 发布 Linux amd64 / arm64 容器镜像（`ghcr.io/qf1987/deviceops`）。本地 Linux arm64 容器实测冷启动、登录、查询 39 台演示设备和保留卷重建；Chromium 实测登录、总览、设备列表及详情。 |
+| 服务端与 Web · Docker Compose | 发布 Linux amd64 / arm64 容器镜像（`ghcr.io/alcedo1987/deviceops`）。本地 Linux arm64 容器实测冷启动、登录、查询 39 台演示设备和保留卷重建；Chromium 实测登录、总览、设备列表及详情。 |
 | Guacamole 远程桌面扩展 | 发布独立扩展 JAR（`deviceops-android-nav-0.1.0-preview.jar`）与预构建 Compose 配置。已在官方 `guacamole/guacamole:1.5.5` + `guacamole/guacd` 容器实测扩展加载与 `/guacamole/` HTTP 200 就绪。 |
 | Linux Agent (Ubuntu 24.04 x86_64) | 发布 headless 与 desktop 双 `.deb`（含 `libtorrent` P2P）。已完成干净 Ubuntu 24.04 容器安装冒烟，以及对接单仓 `device-ctl` 的隔离 TLS gRPC 心跳、状态/能力上报与 `CommandStream` 稳定连接实测；未含生产物理机现场验收。 |
 | Windows Agent (x64) | 发布 P2P `.zip` 套件（不含 `vc_redist`，零 LGPL DLL）。已完成 Windows 11 VM 全量原生/P2P 单元测试、打包脚本单测、Gate 0 依赖核查，以及对接单仓 `device-ctl` 的隔离 TLS gRPC 接入、`p2p_config` 下发与 `CommandStream` 实测；未含生产现场验收。 |

@@ -21,7 +21,7 @@ RUN --mount=type=bind,from=gomodproxy,target=/proxy \
 # Bookworm slim includes tzdata and bash. Only import the public CA bundle.
 FROM debian:bookworm-slim
 ARG VERSION=0.1.0-preview
-LABEL org.opencontainers.image.source="https://github.com/QF1987/deviceops" \
+LABEL org.opencontainers.image.source="https://github.com/alcedo1987/deviceops" \
       org.opencontainers.image.licenses="Apache-2.0" \
       org.opencontainers.image.version="${VERSION}"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/

@@ -2,7 +2,7 @@ alcedo DeviceOps
 Copyright 2026 alcedo1987
 
 Developer Preview includes source, a Go server container image
-(ghcr.io/qf1987/deviceops, excluding the C++ Agent and libtorrent, carrying
+(ghcr.io/alcedo1987/deviceops, excluding the C++ Agent and libtorrent, carrying
 project and third-party notices under /licenses/), and GitHub Release binary
 artifacts: a standalone Apache-2.0 Guacamole extension JAR, Ubuntu 24.04 x86_64
 .deb packages (with libtorrent P2P), a Windows x64 P2P release kit (with
