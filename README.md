@@ -6,7 +6,7 @@ DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看�
 
 源码仓库 [alcedo1987/deviceops](https://github.com/alcedo1987/deviceops)。本预览提供 Go 服务端容器镜像（`ghcr.io/alcedo1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`），并在 [GitHub Releases](https://github.com/alcedo1987/deviceops/releases) 随附预构建的 Guacamole 远程桌面扩展 JAR、Linux Ubuntu 24.04 双 `.deb`（含 `libtorrent` P2P）、Windows x64 P2P `.zip` 套件与 Android 双 ABI 签名 P2P APK（及完整第三方许可包）。macOS `Device Agent.app` 暂以源码构建提供，安装包计划于后续版本跟进。
 
-[快速启动](#15-分钟快速启动) · [预构建发布产物](#预构建发布产物) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+[在线体验](#在线体验) · [快速启动](#15-分钟快速启动) · [预构建发布产物](#预构建发布产物) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
 ![运维总览展示 39 台演示终端的健康状态、待处理事项和告警](docs/assets/overview.png)
 
@@ -22,6 +22,19 @@ DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看�
 </details>
 
 [功能范围](docs/features.md) · [架构](docs/architecture.md) · [开发指南](docs/development.md) · [部署与升级](docs/deployment.md) · [扩展开发](docs/extensions.md)
+
+## 在线体验
+
+无需本地部署即可直接体验公开演示控制台（运行 `ghcr.io/alcedo1987/deviceops:v0.1.0-preview`）：
+
+- **演示地址**：https://deviceops.alcedo1987.com/login
+- **只读体验账号**：`demo`
+- **只读体验密码**：`DeviceOps@Demo2027`
+
+**演示环境边界说明：**
+- 当前演示站内置 **39 台跨平台药房样例设备**（Windows / Linux / macOS / Android 模拟数据，未接入真实物理终端），可自由浏览运维总览、设备列表与详情、告警日志、升级发布、治理视图以及右下角 **Jarvis 快查（本地规则模式）**。
+- 公开体验账号为**严格只读权限**，已关闭改密、会话管理、任务下发、远程桌面控制、AI 模型配置与多轮大模型会话写入；如需体验完整管理能力、接入真实设备或配置自定义大模型（DeepSeek / OpenAI / 本地 Ollama 等），请按下方 **15 分钟快速启动** 自部署。
+- 演示站为轻量级试跑实例，不承诺高可用或数据持久留存，请勿在任何页面输入敏感信息。
 
 ## 15 分钟快速启动
 
