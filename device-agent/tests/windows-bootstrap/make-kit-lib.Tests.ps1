@@ -81,11 +81,45 @@ Assert-True ($lines[2] -eq 'windows_p2p=enabled') 'manifest windows_p2p=enabled'
 $lines = New-KitManifestLines -Version '1.2.3' -P2P:$false
 Assert-True ($lines[2] -eq 'windows_p2p=disabled') 'manifest windows_p2p=disabled'
 
-Write-Host ''
-if ($script:failures -gt 0) {
-    Write-Host ("FAILED: " + $script:failures + " case(s)")
-    exit 1
+Write-Host '== Kit checksum paths =='
+$fixture = New-FixtureAgentDir -Name 'manifest' -Files @('device-agent.exe')
+try {
+    $nested = Join-Path $fixture 'licenses/some lib'
+    New-Item -ItemType Directory -Path $nested -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $nested 'copyright') -Value 'license' -Encoding ASCII
+    # TEMP may differ in spelling and length from the enumerated FullName.
+    $stage = Join-Path $fixture 'licenses/..'
+    $sums = @(New-KitChecksumLines -Stage $stage)
+    Assert-True ($sums.Count -eq 2) 'one checksum per payload file'
+    foreach ($name in @('device-agent.exe', 'licenses/some lib/copyright')) {
+        $expected = (Get-FileHash -LiteralPath (Join-Path $fixture $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+        Assert-True ($sums -ccontains "$expected  $name") "ZIP relative path and digest for $name"
+    }
+    $archive = "$fixture.zip"
+    $manifest = Join-Path $fixture 'SHA256SUMS.txt'
+    Set-Content -LiteralPath $manifest -Value $sums -Encoding ASCII
+    Compress-Archive -Path (Join-Path $fixture '*') -DestinationPath $archive
+    Assert-KitArchiveChecksums -Path $archive
+    foreach ($case in @('prefix', 'missing', 'duplicate', 'digest', 'self')) {
+        $bad = $sums.Clone()
+        switch ($case) {
+            'prefix' { $bad[0] = $bad[0].Replace('  ', '  9ab/') }
+            'missing' { $bad = @($sums[0]) }
+            'duplicate' { $bad += $sums[0] }
+            'digest' { $bad[0] = ('0' * 64) + $bad[0].Substring(64) }
+            'self' { $bad += ('0' * 64) + '  SHA256SUMS.txt' }
+        }
+        Set-Content -LiteralPath $manifest -Value $bad -Encoding ASCII
+        Compress-Archive -Path (Join-Path $fixture '*') -DestinationPath $archive -Force
+        $rejected = $false
+        try { Assert-KitArchiveChecksums -Path $archive } catch { $rejected = $true }
+        Assert-True $rejected "invalid archive rejected ($case)"
+    }
+} finally {
+    Remove-Item -LiteralPath "$fixture.zip" -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $fixture -Recurse -Force
 }
+
 Write-Host '== ARM64 packaging =='
 $arm = Join-Path ([System.IO.Path]::GetTempPath()) ('deviceops-arm64-' + [Guid]::NewGuid())
 New-Item -ItemType Directory -Path $arm | Out-Null
@@ -123,6 +157,10 @@ try {
     Assert-True ($lines -contains 'architecture=arm64') 'ARM64 manifest binds architecture'
 } finally {
     Remove-Item -LiteralPath $arm -Recurse -Force
+}
+if ($script:failures -gt 0) {
+    Write-Host ("FAILED: " + $script:failures + " case(s)")
+    exit 1
 }
 Write-Host 'make-kit-lib.Tests.ps1 PASS'
 exit 0

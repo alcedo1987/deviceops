@@ -153,11 +153,7 @@ func (s *PGStore) configDispatchAuthority(ctx context.Context, tx *sql.Tx, p Ter
 	if err != nil {
 		return err
 	}
-	stamp, err := configDeviceScopeHash(info)
-	if err != nil {
-		return err
-	}
-	if !bytes.Equal(stamp, p.Target.Spec.ScopeSHA256) {
+	if !info.matchesScope(p.Target.Spec.ScopeSHA256) {
 		return ErrTerminalConfigNotFound
 	}
 	return s.validateConfigDispatchTarget(ctx, tx, actor, scope, p.Task.Spec, p.Target.Spec, info, time.Now(), p.Attempt.Op == "apply", nil)

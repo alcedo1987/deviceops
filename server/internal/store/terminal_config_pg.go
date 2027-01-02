@@ -207,38 +207,50 @@ func configPreviewAuthorityHash(ctx context.Context, tx *sql.Tx, userID string, 
 }
 
 type configDevice struct {
-	Platform     string
-	Agent        string
-	Labels       map[string]string
-	Enrolled     bool
-	Project      string
-	Path         json.RawMessage
-	Manifest     []string
-	CapabilityAt *time.Time
-	ScopeSHA256  []byte
+	Platform             string
+	Agent                string
+	Labels               map[string]string
+	Enrolled             bool
+	Project              string
+	Path                 json.RawMessage
+	Manifest             []string
+	CapabilityAt         *time.Time
+	ScopeSHA256          []byte
+	LegacyWinScopeSHA256 []byte
 }
 
 const configDeviceFrom = ` FROM fleet.devices d LEFT JOIN fleet.device_enrollments e ON e.device_id=d.id AND e.status='active'
 	CROSS JOIN LATERAL (SELECT COALESCE((SELECT jsonb_object_agg(l.key,l.value)
 	    FROM fleet.device_labels l WHERE l.device_id=d.id),'{}'::jsonb) AS values) labels`
 
-// Use one canonical PostgreSQL representation for both frozen scope snapshots
-// and scope-filtered history reads. Only the digest, never the labels, survives.
-const configDeviceAuthority = `sha256(convert_to(jsonb_build_array(COALESCE(d.platform,''),e.id,
-	COALESCE(e.target_org_project_id,''),COALESCE(e.target_org_labels,'null'::jsonb),labels.values)::text,'UTF8'))`
+// New Windows snapshots use "windows". Older snapshots may have used "win"
+// after inventory arrived. Recompute both with the same current enrollment,
+// organization and device labels. No other platform gets the fallback.
+const configScopeInputs = `e.id,COALESCE(e.target_org_project_id,''),
+	COALESCE(e.target_org_labels,'null'::jsonb),labels.values`
+
+const configDeviceAuthority = `sha256(convert_to(jsonb_build_array(
+	CASE WHEN d.platform='win' THEN 'windows' ELSE COALESCE(d.platform,'') END,` + configScopeInputs + `)::text,'UTF8'))`
+
+const configLegacyWinAuthority = `CASE WHEN d.platform IN ('windows','win') THEN
+	sha256(convert_to(jsonb_build_array('win'::text,` + configScopeInputs + `)::text,'UTF8')) END`
 
 func readConfigDevice(ctx context.Context, tx *sql.Tx, id string) (configDevice, error) {
 	var info configDevice
 	var labels, caps, path []byte
 	err := tx.QueryRowContext(ctx, `SELECT COALESCE(d.platform,''),COALESCE(d.agent_version,''),d.capabilities,
 		d.capabilities_received_at,labels.values,e.id IS NOT NULL,COALESCE(e.target_org_project_id,''),
-		COALESCE(e.target_org_labels,'null'::jsonb),`+configDeviceAuthority+configDeviceFrom+` WHERE d.id=$1`,
-		id).Scan(&info.Platform, &info.Agent, &caps, &info.CapabilityAt, &labels, &info.Enrolled, &info.Project, &path, &info.ScopeSHA256)
+		COALESCE(e.target_org_labels,'null'::jsonb),`+configDeviceAuthority+`,`+configLegacyWinAuthority+configDeviceFrom+` WHERE d.id=$1`,
+		id).Scan(&info.Platform, &info.Agent, &caps, &info.CapabilityAt, &labels, &info.Enrolled,
+		&info.Project, &path, &info.ScopeSHA256, &info.LegacyWinScopeSHA256)
 	if errors.Is(err, sql.ErrNoRows) {
 		return info, ErrTerminalConfigNotFound
 	}
 	if err != nil {
 		return info, err
+	}
+	if !configDigest(info.ScopeSHA256) {
+		return info, ErrTerminalConfigConflict
 	}
 	info.Platform = string(capability.NormalizePlatform(info.Platform))
 	if err := json.Unmarshal(labels, &info.Labels); err != nil {
@@ -252,11 +264,9 @@ func readConfigDevice(ctx context.Context, tx *sql.Tx, id string) (configDevice,
 	return info, nil
 }
 
-func configDeviceScopeHash(info configDevice) ([]byte, error) {
-	if !configDigest(info.ScopeSHA256) {
-		return nil, ErrTerminalConfigConflict
-	}
-	return info.ScopeSHA256, nil
+func (info configDevice) matchesScope(frozen []byte) bool {
+	return configDigest(frozen) && (bytes.Equal(info.ScopeSHA256, frozen) ||
+		bytes.Equal(info.LegacyWinScopeSHA256, frozen))
 }
 
 func configCapability(info configDevice, kind string, now time.Time) bool {
@@ -439,10 +449,7 @@ func (s *PGStore) CreateTerminalConfigPreview(ctx context.Context, actor Termina
 			}
 		}
 		row.Platform = info.Platform
-		row.ScopeSHA256, err = configDeviceScopeHash(info)
-		if err != nil {
-			return empty, err
-		}
+		row.ScopeSHA256 = info.ScopeSHA256
 	}
 	wire, err := json.Marshal(spec)
 	if err != nil {
@@ -494,11 +501,7 @@ func (s *PGStore) GetTerminalConfigPreview(ctx context.Context, actor TerminalCo
 		if err != nil {
 			return empty, err
 		}
-		actual, err := configDeviceScopeHash(info)
-		if err != nil {
-			return empty, err
-		}
-		if !bytes.Equal(actual, row.ScopeSHA256) {
+		if !info.matchesScope(row.ScopeSHA256) {
 			return empty, ErrTerminalConfigNotFound
 		}
 	}
@@ -647,11 +650,7 @@ func (s *PGStore) confirmTerminalConfigPreviewTx(ctx context.Context, tx *sql.Tx
 		if err != nil {
 			return empty, err
 		}
-		current, err := configDeviceScopeHash(info)
-		if err != nil {
-			return empty, err
-		}
-		if !bytes.Equal(current, row.ScopeSHA256) {
+		if !info.matchesScope(row.ScopeSHA256) {
 			return empty, ErrTerminalConfigNotFound
 		}
 		if row.State == "QUEUED" {
@@ -768,7 +767,8 @@ func insertConfigAttempt(ctx context.Context, tx *sql.Tx, attempt, task, deviceI
 }
 
 var configVisibility = `($1 OR EXISTS(SELECT 1` + configDeviceFrom + ` WHERE d.id=t.device_id
-	AND t.scope_snapshot->>'scope_sha256'=encode(` + configDeviceAuthority + `,'base64')
+	AND t.scope_snapshot->>'scope_sha256' IN (encode(` + configDeviceAuthority + `,'base64'),
+		encode(` + configLegacyWinAuthority + `,'base64'))
 	AND ` + rbacNodePredicate("t.device_id", 2) + `))`
 
 var configTaskView = `WITH states AS (

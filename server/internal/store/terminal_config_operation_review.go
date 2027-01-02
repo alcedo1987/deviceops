@@ -184,7 +184,7 @@ func (a configOperationAdapter) readEvidence(ctx context.Context, tx *sql.Tx, wh
 		if err != nil {
 			return evidence, operationConfigError(err)
 		}
-		if !bytes.Equal(info.ScopeSHA256, row.ScopeSHA256) {
+		if !info.matchesScope(row.ScopeSHA256) {
 			return evidence, ErrOperationTarget
 		}
 		if row.State != "QUEUED" {

@@ -119,18 +119,14 @@ try {
     Copy-Item -Path (Join-Path $LicensesDir '*') -Destination $dstLicenses -Recurse -Force
   }
 
-  $manifestLines = @()
-  Get-ChildItem -LiteralPath $stage -File -Recurse | Sort-Object FullName | ForEach-Object {
-    $relative = $_.FullName.Substring($stage.Length).TrimStart('\').Replace('\', '/')
-    $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-    $manifestLines += ($hash + '  ' + $relative)
-  }
-  Set-Content -LiteralPath (Join-Path $stage 'SHA256SUMS.txt') -Value $manifestLines -Encoding ASCII
+  $manifestLines = @(New-KitChecksumLines -Stage $stage)
+  [IO.File]::WriteAllLines((Join-Path $stage 'SHA256SUMS.txt'), [string[]]$manifestLines, [Text.UTF8Encoding]::new($false))
 
   $OutZip = [System.IO.Path]::GetFullPath($OutZip)
   if (Test-Path $OutZip) { Remove-Item $OutZip -Force }
   # -Path 指 stage\* → 文件平铺在 zip 根(exe 与 ps1 同层)。
   Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $OutZip -Force
+  Assert-KitArchiveChecksums -Path $OutZip
 
   Write-Host ('套件已生成: ' + $OutZip + (' (windows_p2p=' + ($(if ($P2P) { 'enabled' } else { 'disabled' })) + ')'))
   Write-Host ('内容(' + (Get-ChildItem $stage -File -Recurse).Count + ' 个文件,exe + ' + $dlls.Count + ' dll + ps1 + cmd + version manifest + SHA256SUMS):')
