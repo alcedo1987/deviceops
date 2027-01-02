@@ -104,8 +104,15 @@ struct Journal {
     std::string baseline, target, backup;
     FileStamp before, after;
     std::uint32_t original_mode = 0;
+    std::string original_acl_sha256;
     ObjectID stage{};
 };
+
+bool PermissionsMatch(const Journal& state, const WritableSnapshot& current) {
+    if (files::NativePlatform() == files::Platform::Windows)
+        return state.original_acl_sha256.size() == 32 && state.original_acl_sha256 == current.acl_sha256;
+    return state.original_acl_sha256.empty() && state.original_mode == current.mode;
+}
 
 bool ValidJournalPhase(TerminalConfigPhase phase, bool rollback) {
     if (rollback) {
@@ -122,8 +129,10 @@ bool ValidJournalPhase(TerminalConfigPhase phase, bool rollback) {
 
 std::string Encode(const Journal& state) {
     const auto digest = [](const std::string& value) { return value.empty() ? "-" : Hex(value); };
-    const std::array<std::string, 26> lines{
-        "deviceops-config-journal-v1", state.command, state.attempt, state.profile, digest(state.binding),
+    const bool with_acl = !state.original_acl_sha256.empty();
+    const std::array<std::string, 25> lines{
+        with_acl ? "deviceops-config-journal-v2" : "deviceops-config-journal-v1",
+        state.command, state.attempt, state.profile, digest(state.binding),
         state.original_command.empty() ? "-" : state.original_command,
         std::to_string(state.started_ms), std::to_string(static_cast<int>(state.activation)),
         std::to_string(state.phase), std::to_string(state.error),
@@ -132,16 +141,19 @@ std::string Encode(const Journal& state) {
         std::to_string(state.before.modified_precise), std::to_string(state.before.changed_precise),
         IDLine(state.stage), IDLine(state.after.identity), std::to_string(state.after.size),
         std::to_string(state.after.modified_ms), std::to_string(state.after.modified_precise),
-        std::to_string(state.after.changed_precise), std::to_string(state.original_mode), "end",
+        std::to_string(state.after.changed_precise), std::to_string(state.original_mode),
     };
     std::string result;
     for (const auto& line : lines) result += line + '\n';
-    return result;
+    if (with_acl) result += Hex(state.original_acl_sha256) + '\n';
+    return result + "end\n";
 }
 
 std::optional<Journal> Decode(std::string_view bytes) {
     Journal result;
-    if (NextLine(bytes) != "deviceops-config-journal-v1") return std::nullopt;
+    const auto version = NextLine(bytes);
+    const bool with_acl = version == "deviceops-config-journal-v2";
+    if (!with_acl && version != "deviceops-config-journal-v1") return std::nullopt;
     result.command = NextLine(bytes);
     result.attempt = NextLine(bytes);
     result.profile = NextLine(bytes);
@@ -173,6 +185,7 @@ std::optional<Journal> Decode(std::string_view bytes) {
         !ParseInt(NextLine(bytes), result.after.size) || result.after.size > kBusinessConfigLimit ||
         !ParseInt(NextLine(bytes), result.after.modified_ms) || !ParseInt(NextLine(bytes), result.after.modified_precise) ||
         !ParseInt(NextLine(bytes), result.after.changed_precise) || !ParseInt(NextLine(bytes), result.original_mode) ||
+        (with_acl && (!Unhex(NextLine(bytes), result.original_acl_sha256) || result.original_acl_sha256.size() != 32)) ||
         NextLine(bytes) != "end" || !bytes.empty()) return std::nullopt;
     return result;
 }
@@ -366,7 +379,10 @@ struct BusinessExecutor::Impl {
         if (FinalApply(state.phase) || state.phase == TERMINAL_CONFIG_PHASE_ROLLED_BACK ||
             state.phase == TERMINAL_CONFIG_PHASE_RESTORED_RELOAD_FAILED || state.phase == TERMINAL_CONFIG_PHASE_NO_CHANGE) {
             const auto& final_stamp = state.phase == TERMINAL_CONFIG_PHASE_NO_CHANGE ? state.before : state.after;
-            const auto result = digest == state.target && current->stamp == final_stamp ? Recorded(state) : unknown;
+            // A completed Windows v1 record already verified the replacement and saved its full stamp.
+            const bool legacy = files::NativePlatform() == files::Platform::Windows && state.original_acl_sha256.empty();
+            const auto result = digest == state.target && current->stamp == final_stamp &&
+                (legacy || PermissionsMatch(state, *current)) ? Recorded(state) : unknown;
             return Observation(result, *current);
         }
         if (state.phase == TERMINAL_CONFIG_PHASE_FAILED_BEFORE_WRITE ||
@@ -378,7 +394,10 @@ struct BusinessExecutor::Impl {
             result.error_code = TERMINAL_CONFIG_ERROR_UNVERIFIABLE;
             return Observation(std::move(result), *current);
         }
-        if (state.stage == ObjectID{} || state.stage != current->stamp.identity || state.target != digest)
+        // The staged object and bytes can both survive a failed ACL check. Never infer success
+        // from them alone, including after a crash before the post-replacement stamp was saved.
+        if (state.stage == ObjectID{} || state.stage != current->stamp.identity || state.target != digest ||
+            !PermissionsMatch(state, *current))
             return Observation(unknown, *current);
         const ConfigBackupDirectory* containing_backup = located.directory.get();
         std::optional<LocatedJournal> original;
@@ -413,7 +432,7 @@ struct BusinessExecutor::Impl {
             return Finish(directory, journal, safe_phase, TERMINAL_CONFIG_ERROR_CONFLICT, target.Read(kBusinessConfigLimit));
         const auto replaced = target.Read(kBusinessConfigLimit);
         if (replacement == ReplaceStatus::Unknown || !replaced || replaced->stamp.identity != journal.stage ||
-            files::Sha256Digest(replaced->bytes) != journal.target)
+            !PermissionsMatch(journal, *replaced) || files::Sha256Digest(replaced->bytes) != journal.target)
             return Finish(directory, journal, unknown_phase, TERMINAL_CONFIG_ERROR_UNVERIFIABLE, replaced);
         journal.phase = replaced_phase;
         journal.after = replaced->stamp;
@@ -428,7 +447,8 @@ struct BusinessExecutor::Impl {
             // Adapter internals and affected paths never enter the receipt.
         }
         const auto observed = target.Read(kBusinessConfigLimit);
-        if (!observed || observed->stamp.identity != journal.stage || files::Sha256Digest(observed->bytes) != journal.target)
+        if (!observed || observed->stamp.identity != journal.stage || !PermissionsMatch(journal, *observed) ||
+            files::Sha256Digest(observed->bytes) != journal.target)
             return Finish(directory, journal, unknown_phase, TERMINAL_CONFIG_ERROR_UNVERIFIABLE, observed);
         journal.after = observed->stamp;
         const auto phase = rollback ? (accepted ? TERMINAL_CONFIG_PHASE_ROLLED_BACK : TERMINAL_CONFIG_PHASE_RESTORED_RELOAD_FAILED)
@@ -529,6 +549,7 @@ BusinessResult BusinessExecutor::Apply(std::string_view command, std::string_vie
     journal.target = desired;
     journal.before = old->stamp;
     journal.original_mode = old->mode;
+    journal.original_acl_sha256 = old->acl_sha256;
     if (current == expected && current != desired && !MakeBackupRoom(*root, journal.started_ms))
         return failed(TERMINAL_CONFIG_ERROR_BACKUP_FAILED);
     const auto profile_store = root->Child(profile->profile_id, true);
@@ -543,7 +564,7 @@ BusinessResult BusinessExecutor::Apply(std::string_view command, std::string_vie
     const auto sealed = directory->Read("original", kBusinessConfigLimit);
     const auto unchanged = target->Read(kBusinessConfigLimit);
     if (!sealed || files::Sha256Digest(*sealed) != current || !unchanged || unchanged->stamp != old->stamp ||
-        files::Sha256Digest(unchanged->bytes) != current)
+        !PermissionsMatch(journal, *unchanged) || files::Sha256Digest(unchanged->bytes) != current)
         return impl_->Finish(*directory, journal, TERMINAL_CONFIG_PHASE_FAILED_BEFORE_WRITE, TERMINAL_CONFIG_ERROR_BACKUP_FAILED, unchanged);
     journal.phase = TERMINAL_CONFIG_PHASE_BACKED_UP;
     journal.backup = current;
@@ -605,6 +626,7 @@ BusinessResult BusinessExecutor::Rollback(std::string_view command, std::string_
     journal.backup = backup;
     journal.before = old->stamp;
     journal.original_mode = old->mode;
+    journal.original_acl_sha256 = old->acl_sha256;
     const auto profile_store = root->Child(profile->profile_id, false);
     const auto directory = profile_store ? profile_store->Child(command, true) : nullptr;
     if (!directory || !Save(*directory, journal, false)) return conflict(TERMINAL_CONFIG_ERROR_IO_FAILED);

@@ -59,6 +59,8 @@ struct WritableSnapshot {
     FileStamp stamp;
     std::string bytes;
     std::uint32_t mode = 0;
+    // Windows file attributes alone cannot prove that replacement preserved the ACL.
+    std::string acl_sha256{};
 };
 
 enum class ReplaceStatus { Rejected, Replaced, Unknown };

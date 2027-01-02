@@ -4,6 +4,14 @@
 #include "terminal_files/policy.h"
 #include "terminal_files/root.h"
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <aclapi.h>
+#endif
+
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -149,6 +157,131 @@ void ApplyAndRollback() {
     Check(restarted.Reconcile(kThird, kAttempt).phase == TERMINAL_CONFIG_PHASE_UNKNOWN, "old apply no longer current");
 }
 
+void ChangePermissions(const fs::path& path) {
+#if defined(_WIN32)
+    // Keep the grants trusted and readable, but stop inheriting from the parent.
+    auto name = path.native();
+    PACL acl = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    Check(GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                nullptr, nullptr, &acl, nullptr, &descriptor) == ERROR_SUCCESS && acl,
+          "read fixture ACL");
+    const auto status = SetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT,
+        DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, nullptr, nullptr, acl, nullptr);
+    LocalFree(descriptor);
+    Check(status == ERROR_SUCCESS, "protect fixture ACL");
+#else
+    fs::permissions(path, fs::perms::owner_exec, fs::perm_options::add);
+#endif
+}
+
+void ManifestField(std::string& state, int index, std::string_view value) {
+    std::size_t offset = 0;
+    for (int line = 0; line < index; ++line) {
+        const auto end = state.find('\n', offset);
+        Check(end != std::string::npos, "manifest field");
+        offset = end + 1;
+    }
+    const auto end = state.find('\n', offset);
+    Check(end != std::string::npos, "manifest line ending");
+    if (value.empty()) state.erase(offset, end + 1 - offset);
+    else state.replace(offset, end - offset, value);
+}
+
+#if defined(_WIN32)
+void WindowsJournalCompatibility() {
+    Fixture fixture;
+    const auto old = files::Sha256Digest(kOld), next = files::Sha256Digest(kNew);
+    tc::BusinessExecutor executor(fixture.backup.string(), {fixture.profile});
+    const auto success = TERMINAL_CONFIG_PHASE_APPLIED_PENDING_REBOOT;
+    Check(executor.Apply(kFirst, kAttempt, fixture.profile, old, next, kNew, tc::Activation::RebootRequired).phase ==
+          success, "create permission journal");
+    const auto manifest = fixture.Record(kFirst) / "manifest";
+    auto state = Get(manifest);
+    const auto replay = [&](const std::string& journal) {
+        Put(manifest, journal);
+        return executor.Reconcile(kFirst, kAttempt).phase;
+    };
+    Check(state.find("deviceops-config-journal-v2\n") == 0, "versioned ACL evidence");
+    auto legacy = state;
+    ManifestField(legacy, 0, "deviceops-config-journal-v1");
+    ManifestField(legacy, 25, "");
+    Check(replay(legacy) == success, "final v1 stamp remains valid");
+    ManifestField(legacy, 8, std::to_string(TERMINAL_CONFIG_PHASE_UNKNOWN));
+    Check(replay(legacy) == TERMINAL_CONFIG_PHASE_UNKNOWN, "v1 cannot prove uncertain replacement");
+    ManifestField(state, 25, std::string(64, '0'));
+    Check(replay(state) == TERMINAL_CONFIG_PHASE_UNKNOWN, "wrong ACL digest overrides final stamp");
+    ManifestField(state, 25, "-");
+    Check(replay(state) == TERMINAL_CONFIG_PHASE_UNKNOWN, "missing v2 digest cannot downgrade to v1");
+}
+#endif
+
+enum class DriftPoint { InterruptedReplacement, Reload };
+
+void PermissionDrift(bool rollback, DriftPoint point) {
+    const bool during_reload = point == DriftPoint::Reload;
+    Fixture fixture(during_reload ? "deviceops-synthetic-app.service" : "");
+    const auto old = files::Sha256Digest(kOld), next = files::Sha256Digest(kNew);
+    const auto mode = during_reload ? tc::Activation::HotReload : tc::Activation::RebootRequired;
+    const auto command = rollback ? kSecond : kFirst;
+    const auto uncertain = rollback ? TERMINAL_CONFIG_PHASE_ROLLBACK_UNKNOWN : TERMINAL_CONFIG_PHASE_UNKNOWN;
+    const auto expected = rollback ? old : next;
+    const auto manifest = fixture.Record(command) / "manifest";
+    int calls = 0;
+    const auto reload = [&](std::string_view, tc::Activation) {
+        if (++calls == (rollback ? 2 : 1)) ChangePermissions(fixture.settings);
+        return true;
+    };
+    const auto run = [&](tc::BusinessExecutor& executor, bool restore) {
+        return restore ? executor.Rollback(kSecond, kAttempt, kFirst, fixture.profile, old, old, next, mode)
+                       : executor.Apply(kFirst, kAttempt, fixture.profile, old, next, kNew, mode);
+    };
+    const auto unverifiable = [&](const tc::BusinessResult& result) {
+        return result.phase == uncertain && result.error_code == TERMINAL_CONFIG_ERROR_UNVERIFIABLE &&
+               result.observed_sha256 == expected;
+    };
+    {
+        tc::BusinessExecutor executor(fixture.backup.string(), {fixture.profile}, reload);
+        if (rollback) Check(run(executor, false).phase == (during_reload ? TERMINAL_CONFIG_PHASE_RELOADED :
+            TERMINAL_CONFIG_PHASE_APPLIED_PENDING_REBOOT), "prepare rollback");
+        const auto result = run(executor, rollback);
+        if (during_reload) {
+            Check(unverifiable(result), "changed permissions during reload");
+        } else {
+            const auto success = rollback ? TERMINAL_CONFIG_PHASE_ROLLED_BACK : TERMINAL_CONFIG_PHASE_APPLIED_PENDING_REBOOT;
+            Check(result.phase == success, "prepare interrupted replacement");
+            // Crash between replacement and post-write verification. No after-stamp is durable yet.
+            auto state = Get(manifest);
+            ManifestField(state, 8, std::to_string(rollback ? TERMINAL_CONFIG_PHASE_ROLLBACK_VALIDATED :
+                                                             TERMINAL_CONFIG_PHASE_BACKED_UP));
+            ManifestField(state, 19, "0,0,0,0");
+            for (int i = 20; i <= 23; ++i) ManifestField(state, i, "0");
+            Put(manifest, state);
+            Check(executor.Reconcile(command, kAttempt).phase == success, "intact permissions recover");
+            ChangePermissions(fixture.settings);
+            Check(unverifiable(executor.Reconcile(command, kAttempt)), "interrupted replacement lost permissions");
+            // The same disk state can also have a durable, explicitly uncertain receipt.
+            ManifestField(state, 8, std::to_string(uncertain));
+            ManifestField(state, 9, std::to_string(TERMINAL_CONFIG_ERROR_UNVERIFIABLE));
+            Put(manifest, state);
+        }
+    }
+    const auto journal = Get(manifest);
+    const auto file = files::OpenWritableTarget(fixture.profile.root, fixture.profile.relative_path);
+    Check(file != nullptr, "reopen trusted target");
+    const auto before = file->Read(1024);
+    tc::BusinessExecutor restarted(fixture.backup.string(), {fixture.profile}, reload);
+    Check(unverifiable(restarted.Reconcile(command, kAttempt)), "restart cannot promote permission drift");
+    Check(unverifiable(run(restarted, rollback)), "retry cannot promote permission drift");
+    if (!rollback) Check(run(restarted, true).phase == TERMINAL_CONFIG_PHASE_ROLLBACK_CONFLICT,
+                         "unverified apply cannot authorize rollback");
+    const auto after = file->Read(1024);
+    Check(before && after && before->stamp == after->stamp && before->bytes == after->bytes &&
+          before->mode == after->mode && before->acl_sha256 == after->acl_sha256 &&
+          Get(manifest) == journal && Get(fixture.Record(kFirst) / "original") == kOld &&
+          calls == (during_reload ? (rollback ? 2 : 1) : 0), "read-only permission reconciliation");
+}
+
 void ReloadFailureAndReadOnlyReconcile() {
     Fixture fixture("deviceops-synthetic-app.service");
     int invocations = 0;
@@ -164,9 +297,7 @@ void ReloadFailureAndReadOnlyReconcile() {
     const auto manifest = fixture.Record(kFirst) / "manifest";
     auto state = Get(manifest);
     // Model a power loss after the atomic replacement and before reload acknowledgment.
-    std::size_t offset = 0;
-    for (int line = 0; line < 8; ++line) offset = state.find('\n', offset) + 1;
-    state.replace(offset, state.find('\n', offset) - offset, std::to_string(TERMINAL_CONFIG_PHASE_REPLACED));
+    ManifestField(state, 8, std::to_string(TERMINAL_CONFIG_PHASE_REPLACED));
     Put(manifest, state);
     const auto recovered = executor.Reconcile(kFirst, kAttempt);
     Check(recovered.phase == TERMINAL_CONFIG_PHASE_RELOAD_FAILED && recovered.error_code == TERMINAL_CONFIG_ERROR_UNVERIFIABLE &&
@@ -199,6 +330,13 @@ int main() {
         } else {
             ApplyAndRollback();
             ReloadFailureAndReadOnlyReconcile();
+#if defined(_WIN32)
+            WindowsJournalCompatibility();
+#endif
+            for (bool rollback : {false, true}) {
+                PermissionDrift(rollback, DriftPoint::InterruptedReplacement);
+                PermissionDrift(rollback, DriftPoint::Reload);
+            }
             AnUnavailableAdapterRefusesBeforeWrite();
         }
     } catch (const std::exception& e) {
