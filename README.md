@@ -10,7 +10,11 @@ DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看�
 
 ## 80 秒首发演示视频
 
+https://github.com/user-attachments/assets/1c847ba8-6c9b-466e-b9c1-87fd9f228005
+
 80 秒预览版实拍（隔离容器、Windows 11 VM 与 Android 34 Debug AVD，不含生产现场验收）。
+
+国内高速播放（1080p60 原画）可前往 [B 站观看](https://www.bilibili.com/video/BV1TumTzTEDv/)。
 
 ![运维总览展示 39 台演示终端的健康状态、待处理事项和告警](docs/assets/overview.png)
 
