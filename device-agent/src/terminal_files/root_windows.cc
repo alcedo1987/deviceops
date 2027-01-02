@@ -10,6 +10,7 @@
 
 #include "terminal_files/root.h"
 
+#include "terminal_files/archive.h"
 #include "terminal_files/config_acl_windows.h"
 #include "terminal_files/policy.h"
 
@@ -276,9 +277,9 @@ struct ConfigAcl {
     }
 };
 
-bool TrustedConfigAcl(HANDLE file, bool private_data) {
+bool TrustedConfigAcl(HANDLE file, bool private_data, std::string* acl_sha256 = nullptr) {
     ConfigAcl acl;
-    if (!acl.Load(file)) return false;
+    if (!acl.Load(file) || !IsValidSid(acl.owner) || !IsValidAcl(acl.dacl)) return false;
     BYTE system[SECURITY_MAX_SID_SIZE], administrators[SECURITY_MAX_SID_SIZE];
     DWORD system_size = sizeof(system), admin_size = sizeof(administrators);
     if (!CreateWellKnownSid(WinLocalSystemSid, nullptr, system, &system_size) ||
@@ -305,6 +306,14 @@ bool TrustedConfigAcl(HANDLE file, bool private_data) {
         auto* ace = static_cast<ACCESS_ALLOWED_ACE*>(slot);
         PSID sid = &ace->SidStart;
         if (!IsValidSid(sid) || (!trusted(sid) && (ace->Mask & (mutate | (private_data ? disclose : 0))))) return false;
+    }
+    if (acl_sha256) {
+        // MatchConfigAcl compares the self-delimiting owner SID, protection bit and exact ordered DACL.
+        std::string bytes(static_cast<const char*>(acl.owner), GetLengthSid(acl.owner));
+        bytes.push_back(static_cast<char>(acl.protected_dacl));
+        bytes.append(reinterpret_cast<const char*>(acl.dacl), acl.dacl->AclSize);
+        *acl_sha256 = Sha256Digest(bytes);
+        if (acl_sha256->size() != 32) return false;
     }
     return true;
 }
@@ -394,7 +403,10 @@ public:
     std::optional<WritableSnapshot> Read(std::size_t limit) const override {
         if (!Stable()) return std::nullopt;
         const auto file = OpenCurrent();
-        return file ? ReadConfig(file.Get(), limit) : std::nullopt;
+        auto current = file ? ReadConfig(file.Get(), limit) : std::nullopt;
+        if (!current || !TrustedConfigAcl(file.Get(), false, &current->acl_sha256) ||
+            RegularStamp(file.Get()) != current->stamp) return std::nullopt;
+        return current;
     }
 
     bool Absent() const override {
