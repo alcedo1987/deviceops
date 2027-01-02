@@ -6,7 +6,11 @@ DeviceOps 把分散的终端放进同一个控制台。运维人员可以查看�
 
 源码仓库 [alcedo1987/deviceops](https://github.com/alcedo1987/deviceops)。本预览提供 Go 服务端容器镜像（`ghcr.io/alcedo1987/deviceops`，Linux amd64 / arm64，不含 C++ Agent 或 `libtorrent`），并在 [GitHub Releases](https://github.com/alcedo1987/deviceops/releases) 随附预构建的 Guacamole 远程桌面扩展 JAR、Linux Ubuntu 24.04 双 `.deb`（含 `libtorrent` P2P）、Windows x64 P2P `.zip` 套件与 Android 双 ABI 签名 P2P APK（及完整第三方许可包）。macOS `Device Agent.app` 暂以源码构建提供，安装包计划于后续版本跟进。
 
-[在线体验](#在线体验) · [快速启动](#15-分钟快速启动) · [预构建发布产物](#预构建发布产物) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+[演示视频](#80-秒首发演示视频) · [在线体验](#在线体验) · [快速启动](#15-分钟快速启动) · [预构建发布产物](#预构建发布产物) · [平台支持矩阵](#平台支持矩阵) · [变更记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+
+## 80 秒首发演示视频
+
+80 秒预览版实拍（隔离容器、Windows 11 VM 与 Android 34 Debug AVD，不含生产现场验收）。
 
 ![运维总览展示 39 台演示终端的健康状态、待处理事项和告警](docs/assets/overview.png)
 
