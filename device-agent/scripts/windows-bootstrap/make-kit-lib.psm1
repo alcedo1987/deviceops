@@ -102,4 +102,50 @@ function New-KitManifestLines {
     return $lines
 }
 
-Export-ModuleMember -Function Test-AgentVersionFormat, Get-PeArchitecture, Get-P2PClosureMissing, Assert-Arm64Closure, Get-DebugCrtPresent, New-KitManifestLines
+function New-KitChecksumLines {
+    param([string]$Stage)
+    # -Name is relative to the enumerated directory even when TEMP uses an
+    # 8.3 alias or contains dot segments. Do not slice an absolute FullName.
+    Get-ChildItem -LiteralPath $Stage -File -Recurse -Name | Sort-Object | ForEach-Object {
+        $hash = (Get-FileHash -LiteralPath (Join-Path $Stage $_) -Algorithm SHA256).Hash.ToLowerInvariant()
+        $hash + '  ' + $_.Replace('\', '/')
+    }
+}
+
+# Verify the finished archive, including paths, before publishing its sidecar.
+function Assert-KitArchiveChecksums {
+    param([string]$Path)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::OpenRead($Path)
+    try {
+        $files = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+        $manifest = $null
+        foreach ($entry in $zip.Entries) {
+            if (!$entry.Name) { continue }
+            if ($entry.FullName -ceq 'SHA256SUMS.txt') {
+                if ($null -ne $manifest) { throw 'Duplicate kit checksum manifest' }
+                $manifest = $entry
+                continue
+            }
+            $stream = $entry.Open()
+            try {
+                $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash.ToLowerInvariant()
+                $files.Add($entry.FullName, $hash)
+            } finally { $stream.Dispose() }
+        }
+        if (!$manifest -or !$files.Count) { throw 'Missing kit checksum manifest or payload' }
+        $reader = [IO.StreamReader]::new($manifest.Open())
+        try {
+            while ($null -ne ($line = $reader.ReadLine())) {
+                if ($line -cnotmatch '^([0-9a-f]{64})  (.+)$' -or
+                    $files[$Matches[2]] -cne $Matches[1]) {
+                    throw "Invalid kit checksum or path: $line"
+                }
+                [void]$files.Remove($Matches[2])
+            }
+        } finally { $reader.Dispose() }
+        if ($files.Count) { throw 'Unlisted file in kit archive' }
+    } finally { $zip.Dispose() }
+}
+
+Export-ModuleMember -Function Test-AgentVersionFormat, Get-PeArchitecture, Get-P2PClosureMissing, Assert-Arm64Closure, Get-DebugCrtPresent, New-KitManifestLines, New-KitChecksumLines, Assert-KitArchiveChecksums

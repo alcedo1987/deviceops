@@ -112,11 +112,7 @@ func (s *PGStore) QueueTerminalConfigRollback(ctx context.Context, actor Termina
 	if err != nil {
 		return TerminalConfigAttempt{}, err
 	}
-	scopeSHA, err := configDeviceScopeHash(info)
-	if err != nil {
-		return TerminalConfigAttempt{}, err
-	}
-	if !bytes.Equal(scopeSHA, target.Spec.ScopeSHA256) {
+	if !info.matchesScope(target.Spec.ScopeSHA256) {
 		return TerminalConfigAttempt{}, ErrTerminalConfigNotFound
 	}
 	if err := s.validateConfigDispatchTarget(ctx, tx, actor, scope, task.Spec, target.Spec, info, time.Now(), false, nil); err != nil {
@@ -183,10 +179,6 @@ func (s *PGStore) FindTerminalConfigBaselineArtifact(ctx context.Context, actor 
 	if _, err := configRBACAction(ctx, tx, actor.UserID, "device.read", []string{deviceID}); err != nil {
 		return "", err
 	}
-	scopeSHA, err := configDeviceScopeHash(info)
-	if err != nil {
-		return "", err
-	}
 	var id, op, state string
 	var safeTarget TerminalConfigPreviewTarget
 	var snapshot, expected, receipt []byte
@@ -208,7 +200,7 @@ func (s *PGStore) FindTerminalConfigBaselineArtifact(ctx context.Context, actor 
 		return "", err
 	}
 	if op != "apply" || !configBusinessApplied(state) || !canonicalAccountUUID(id) ||
-		!bytes.Equal(scopeSHA, safeTarget.ScopeSHA256) || !bytes.Equal(expected, observed) || !bytes.Equal(receipt, observed) {
+		!info.matchesScope(safeTarget.ScopeSHA256) || !bytes.Equal(expected, observed) || !bytes.Equal(receipt, observed) {
 		return "", ErrTerminalConfigNotFound
 	}
 	return id, tx.Commit()
