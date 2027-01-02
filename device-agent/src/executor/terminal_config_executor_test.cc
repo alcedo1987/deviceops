@@ -116,6 +116,13 @@ void ApplyAndRollback() {
           TERMINAL_CONFIG_PHASE_NO_CHANGE, "no-change");
     Check(!fs::exists(fixture.Record(kSecond) / "original"), "no-change wrote no backup");
     const auto applied = executor.Apply(kThird, kAttempt, fixture.profile, baseline, desired, kNew, mode);
+#if defined(_WIN32)
+    if (applied.phase != TERMINAL_CONFIG_PHASE_APPLIED_PENDING_REBOOT) {
+        const auto diag = files::test::LastReplaceDiagnostic();
+        std::cerr << "apply phase=" << applied.phase << " error=" << applied.error_code
+                  << " step=" << diag.step << " win32=" << diag.win32 << '\n';
+    }
+#endif
     Check(applied.phase == TERMINAL_CONFIG_PHASE_APPLIED_PENDING_REBOOT && applied.backup_sha256 == baseline &&
           applied.target_sha256 == desired && applied.observed_sha256 == desired && Get(fixture.settings) == kNew, "applied");
     Check(Get(fixture.Record(kThird) / "original") == kOld, "exact durable original");

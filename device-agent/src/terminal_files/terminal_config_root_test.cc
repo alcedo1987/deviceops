@@ -127,8 +127,15 @@ void ExerciseRoot() {
           "refuse before journal durability");
     Check(target->Read(1024)->stamp == old->stamp, "original remains intact");
     files::ObjectID stage{};
-    Check(target->Replace(old->stamp, "null", [&](const auto& identity) { stage = identity; return true; }) ==
-          files::ReplaceStatus::Replaced, "atomic replace");
+    const auto result = target->Replace(old->stamp, "null", [&](const auto& identity) { stage = identity; return true; });
+#if defined(_WIN32)
+    if (result != files::ReplaceStatus::Replaced) {
+        const auto diag = files::test::LastReplaceDiagnostic();
+        std::cerr << "replace status=" << static_cast<int>(result) << " step=" << diag.step
+                  << " win32=" << diag.win32 << '\n';
+    }
+#endif
+    Check(result == files::ReplaceStatus::Replaced, "atomic replace");
     const auto readback = target->Read(1024);
     Check(readback && readback->stamp.identity == stage && readback->bytes == "null", "stage identity equals final file");
     Check(target->Replace(old->stamp, "{}", [](const auto&) { return true; }) == files::ReplaceStatus::Rejected,

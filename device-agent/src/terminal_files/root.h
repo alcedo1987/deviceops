@@ -98,7 +98,16 @@ bool PrivateSpoolAvailable(const std::string& canonical_path);
 std::unique_ptr<Spool> CreateSpool(const std::string& canonical_path);
 bool SecureRandom(void* output, std::size_t len);
 
-#if defined(__linux__) && !defined(__ANDROID__)
+#if defined(_WIN32)
+namespace test {
+// Only operation labels and native error codes, never paths or file contents.
+struct ReplaceDiagnostic {
+    const char* step;
+    unsigned long win32;
+};
+ReplaceDiagnostic LastReplaceDiagnostic();
+}  // namespace test
+#elif defined(__linux__) && !defined(__ANDROID__)
 namespace test {
 bool MountedTmpGuardHolds();
 bool WritableMountGuardHolds();

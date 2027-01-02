@@ -151,6 +151,17 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Check Windows config replacement before provisioning dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath).Trim()
+          if (-not $vs) { throw "Visual Studio x64 tools missing" }
+          $vcvars = Join-Path $vs 'VC\Auxiliary\Build\vcvarsall.bat'
+          $compile = 'cl.exe /nologo /EHsc /std:c++17 /O2 /MD /utf-8 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /Idevice-agent\src device-agent\src\terminal_files\policy.cc device-agent\src\terminal_files\root_windows.cc device-agent\src\terminal_files\terminal_config_root_test.cc /Fe:atomic-test.exe bcrypt.lib advapi32.lib && atomic-test.exe'
+          & cmd.exe /d /c ('call "' + $vcvars + '" x64 && ' + $compile)
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Identify vcpkg baseline for binary cache key
         id: vcpkg_id
         shell: pwsh

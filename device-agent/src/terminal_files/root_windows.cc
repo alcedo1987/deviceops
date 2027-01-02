@@ -21,6 +21,13 @@
 namespace device_agent::terminal_files {
 namespace {
 
+thread_local test::ReplaceDiagnostic last_replace{"not-started", ERROR_SUCCESS};
+
+ReplaceStatus ReplaceFailure(ReplaceStatus status, const char* step, DWORD error = ERROR_SUCCESS) {
+    last_replace = {step, error};
+    return status;
+}
+
 class Handle {
 public:
     explicit Handle(HANDLE value = INVALID_HANDLE_VALUE) : value_(value) {}
@@ -376,28 +383,37 @@ public:
 
     ReplaceStatus Replace(const FileStamp& expected, std::string_view bytes,
                           const std::function<bool(const ObjectID&)>& before_replace) override {
+        last_replace = {"start", ERROR_SUCCESS};
+        constexpr auto rejected = ReplaceStatus::Rejected;
+        constexpr auto unknown = ReplaceStatus::Unknown;
         auto source = OpenCurrent();
         ConfigAcl original_acl;
-        if (!source || RegularStamp(source.Get()) != expected || !Stable() || !original_acl.Load(source.Get()))
-            return ReplaceStatus::Rejected;
+        if (!source) return ReplaceFailure(rejected, "open-source");
+        if (RegularStamp(source.Get()) != expected) return ReplaceFailure(rejected, "source-stamp");
+        if (!Stable()) return ReplaceFailure(rejected, "parent-before");
+        if (!original_acl.Load(source.Get())) return ReplaceFailure(rejected, "source-acl");
         const auto name = ConfigTemp();
-        if (name.empty()) return ReplaceStatus::Rejected;
+        if (name.empty()) return ReplaceFailure(rejected, "temp-name");
         const auto temp = canonical_ + L"\\" + name;
         Handle stage(CreateFileW(temp.c_str(), GENERIC_READ | GENERIC_WRITE | WRITE_DAC | WRITE_OWNER, 0, nullptr, CREATE_NEW,
                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
-        if (!stage) return ReplaceStatus::Rejected;
+        if (!stage) return ReplaceFailure(rejected, "create-stage", GetLastError());
         struct Cleanup {
             const std::wstring& path;
             Handle& file;
             ~Cleanup() { file = Handle(); DeleteFileW(path.c_str()); }
         } cleanup{temp, stage};
-        if (!UnredirectedName(stage.Get(), temp) || !CopyConfigAcl(original_acl, stage.Get()) ||
-            !TrustedConfigAcl(stage.Get(), false) || !WriteConfig(stage.Get(), bytes)) return ReplaceStatus::Rejected;
+        if (!UnredirectedName(stage.Get(), temp)) return ReplaceFailure(rejected, "stage-path");
+        if (!CopyConfigAcl(original_acl, stage.Get())) return ReplaceFailure(rejected, "stage-acl-copy");
+        if (!TrustedConfigAcl(stage.Get(), false)) return ReplaceFailure(rejected, "stage-acl-trust");
+        if (!WriteConfig(stage.Get(), bytes)) return ReplaceFailure(rejected, "stage-write", GetLastError());
         const auto staged = ReadConfig(stage.Get(), bytes.size());
-        if (!staged || staged->bytes != bytes || !before_replace(staged->stamp.identity)) return ReplaceStatus::Rejected;
-        if (!Stable() || RegularStamp(source.Get()) != expected) return ReplaceStatus::Rejected;
+        if (!staged || staged->bytes != bytes) return ReplaceFailure(rejected, "stage-readback");
+        if (!before_replace(staged->stamp.identity)) return ReplaceFailure(rejected, "journal");
+        if (!Stable()) return ReplaceFailure(rejected, "parent-before-replace");
+        if (RegularStamp(source.Get()) != expected) return ReplaceFailure(rejected, "source-changed");
         auto check = OpenCurrent();
-        if (!check || RegularStamp(check.Get()) != expected) return ReplaceStatus::Rejected;
+        if (!check || RegularStamp(check.Get()) != expected) return ReplaceFailure(rejected, "recheck");
         // ReplaceFileW negotiates its own file sharing modes. Keep the
         // ancestor handles pinned and compare with the saved ACL after closing.
         stage = Handle();
@@ -407,16 +423,23 @@ public:
             const auto error = GetLastError();
             if (error == ERROR_ACCESS_DENIED || error == ERROR_SHARING_VIOLATION || error == ERROR_LOCK_VIOLATION) {
                 const auto unchanged = OpenCurrent();
-                if (unchanged && RegularStamp(unchanged.Get()) == expected && Stable()) return ReplaceStatus::Rejected;
+                if (unchanged && RegularStamp(unchanged.Get()) == expected && Stable())
+                    return ReplaceFailure(rejected, "ReplaceFileW", error);
             }
-            return ReplaceStatus::Unknown;
+            return ReplaceFailure(unknown, "ReplaceFileW", error);
         }
         const auto new_file = OpenCurrent();
-        const auto readback = new_file ? ReadConfig(new_file.Get(), bytes.size()) : std::nullopt;
+        if (!new_file) return ReplaceFailure(unknown, "reopen");
+        const auto readback = ReadConfig(new_file.Get(), bytes.size());
         ConfigAcl new_acl;
-        return readback && readback->stamp.identity == staged->stamp.identity && readback->bytes == bytes &&
-            new_acl.Load(new_file.Get()) && MatchConfigAcl(original_acl, new_acl) && Stable() ?
-            ReplaceStatus::Replaced : ReplaceStatus::Unknown;
+        if (!readback) return ReplaceFailure(unknown, "readback");
+        if (readback->stamp.identity != staged->stamp.identity) return ReplaceFailure(unknown, "identity");
+        if (readback->bytes != bytes) return ReplaceFailure(unknown, "contents");
+        if (!new_acl.Load(new_file.Get())) return ReplaceFailure(unknown, "readback-acl");
+        if (!MatchConfigAcl(original_acl, new_acl)) return ReplaceFailure(unknown, "acl-mismatch");
+        if (!Stable()) return ReplaceFailure(unknown, "parent-after");
+        last_replace = {"replaced", ERROR_SUCCESS};
+        return ReplaceStatus::Replaced;
     }
 
 private:
@@ -603,6 +626,8 @@ std::unique_ptr<Spool> CreateSpool(const std::string& path) {
     if (!file) return nullptr;
     return std::make_unique<WindowsSpool>(std::move(file));
 }
+
+test::ReplaceDiagnostic test::LastReplaceDiagnostic() { return last_replace; }
 
 bool SecureRandom(void* output, std::size_t len) {
     if (len > std::numeric_limits<ULONG>::max()) return false;
