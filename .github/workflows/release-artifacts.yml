@@ -494,12 +494,20 @@ jobs:
         with:
           name: android-apk
           path: release-stage
-      - name: Generate unified SHA256SUMS.txt
+      - name: Generate and verify unified SHA256SUMS.txt
+        shell: bash
         run: |
           set -euo pipefail
           cd release-stage
+          export LC_ALL=C
+          shopt -s nullglob dotglob
           rm -f SHA256SUMS.txt
-          find . -maxdepth 1 -type f ! -name '*.sha256' -printf '%f\n' | sort | xargs sha256sum > SHA256SUMS.txt
+          # Redirection creates the manifest before the shell expands the glob.
+          for file in *; do
+            [[ -f "$file" && ! -L "$file" && "$file" != SHA256SUMS.txt && "$file" != *.sha256 ]] || continue
+            sha256sum -- "$file"
+          done > SHA256SUMS.txt
+          sha256sum --check --strict SHA256SUMS.txt
           cat SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
