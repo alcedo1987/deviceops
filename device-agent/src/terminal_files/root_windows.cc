@@ -13,6 +13,7 @@
 #include "terminal_files/policy.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <mutex>
@@ -436,7 +437,35 @@ public:
         if (readback->stamp.identity != staged->stamp.identity) return ReplaceFailure(unknown, "identity");
         if (readback->bytes != bytes) return ReplaceFailure(unknown, "contents");
         if (!new_acl.Load(new_file.Get())) return ReplaceFailure(unknown, "readback-acl");
-        if (!MatchConfigAcl(original_acl, new_acl)) return ReplaceFailure(unknown, "acl-mismatch");
+        if (!MatchConfigAcl(original_acl, new_acl)) {
+            std::fprintf(stderr, "trace: owner-equal=%d\n", !!EqualSid(original_acl.owner, new_acl.owner));
+            for (auto* acl : {&original_acl, &new_acl}) {
+                ACL_SIZE_INFORMATION sizes{};
+                GetAclInformation(acl->dacl, &sizes, sizeof(sizes), AclSizeInformation);
+                SECURITY_DESCRIPTOR_CONTROL control{};
+                DWORD rev{};
+                GetSecurityDescriptorControl(acl->descriptor, &control, &rev);
+                std::fprintf(stderr, "trace: %s protected=%d control=%x revision=%u count=%lu bytes=%lu free=%lu\n",
+                    acl == &original_acl ? "before" : "after", acl->protected_dacl, control,
+                    acl->dacl->AclRevision, sizes.AceCount, sizes.AclBytesInUse, sizes.AclBytesFree);
+                for (DWORD i = 0; i < sizes.AceCount; ++i) {
+                    void* raw = nullptr;
+                    if (!GetAce(acl->dacl, i, &raw)) break;
+                    auto* ace = static_cast<ACCESS_ALLOWED_ACE*>(raw);
+                    unsigned same = 0;
+                    for (DWORD j = 0; j < original_acl.dacl->AceCount; ++j) {
+                        void* orig = nullptr;
+                        if (!GetAce(original_acl.dacl, j, &orig)) continue;
+                        auto* base = static_cast<ACCESS_ALLOWED_ACE*>(orig);
+                        if (base->Header.AceSize == ace->Header.AceSize &&
+                            !std::memcmp(raw, orig, ace->Header.AceSize)) { same = j + 1; break; }
+                    }
+                    std::fprintf(stderr, "trace: ace=%lu type=%u flags=%x size=%u mask=%lx same-index=%u\n",
+                        i+1, ace->Header.AceType, ace->Header.AceFlags, ace->Header.AceSize, ace->Mask, same);
+                }
+            }
+            return ReplaceFailure(unknown, "acl-mismatch");
+        }
         if (!Stable()) return ReplaceFailure(unknown, "parent-after");
         last_replace = {"replaced", ERROR_SUCCESS};
         return ReplaceStatus::Replaced;
