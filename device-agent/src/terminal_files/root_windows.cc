@@ -10,6 +10,7 @@
 
 #include "terminal_files/root.h"
 
+#include "terminal_files/config_acl_windows.h"
 #include "terminal_files/policy.h"
 
 #include <algorithm>
@@ -20,6 +21,13 @@
 
 namespace device_agent::terminal_files {
 namespace {
+
+thread_local test::ReplaceDiagnostic last_replace{"not-started", ERROR_SUCCESS};
+
+ReplaceStatus ReplaceFailure(ReplaceStatus status, const char* step, DWORD error = ERROR_SUCCESS) {
+    last_replace = {step, error};
+    return status;
+}
 
 class Handle {
 public:
@@ -251,13 +259,18 @@ struct ConfigAcl {
     PACL dacl = nullptr;
     bool protected_dacl = false;
 
+    DWORD error = ERROR_SUCCESS;
+
     bool Load(HANDLE file) {
-        if (GetSecurityInfo(file, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
-                            &owner, nullptr, &dacl, nullptr, &descriptor) != ERROR_SUCCESS || !owner || !dacl)
-            return false;
+        error = GetSecurityInfo(file, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                                &owner, nullptr, &dacl, nullptr, &descriptor);
+        if (error != ERROR_SUCCESS || !owner || !dacl) return false;
         SECURITY_DESCRIPTOR_CONTROL control{};
         DWORD revision = 0;
-        if (!GetSecurityDescriptorControl(descriptor, &control, &revision)) return false;
+        if (!GetSecurityDescriptorControl(descriptor, &control, &revision)) {
+            error = GetLastError();
+            return false;
+        }
         protected_dacl = (control & SE_DACL_PROTECTED) != 0;
         return true;
     }
@@ -301,16 +314,24 @@ bool MatchConfigAcl(const ConfigAcl& a, const ConfigAcl& b) {
            std::memcmp(a.dacl, b.dacl, a.dacl->AclSize) == 0;
 }
 
-bool CopyConfigAcl(const ConfigAcl& from, HANDLE replacement) {
+bool CopyConfigAcl(const ConfigAcl& from, HANDLE replacement, DWORD& error) {
     ConfigAcl to;
-    if (!to.Load(replacement)) return false;
+    if (!to.Load(replacement)) {
+        error = to.error;
+        return false;
+    }
     if (MatchConfigAcl(from, to)) return true;
     const SECURITY_INFORMATION dacl = DACL_SECURITY_INFORMATION |
         (from.protected_dacl ? PROTECTED_DACL_SECURITY_INFORMATION : UNPROTECTED_DACL_SECURITY_INFORMATION);
     const auto info = dacl | (EqualSid(from.owner, to.owner) ? 0 : OWNER_SECURITY_INFORMATION);
     ConfigAcl copied;
-    return SetSecurityInfo(replacement, SE_FILE_OBJECT, info, from.owner, nullptr, from.dacl, nullptr) == ERROR_SUCCESS &&
-           copied.Load(replacement) && MatchConfigAcl(from, copied);
+    error = SetSecurityInfo(replacement, SE_FILE_OBJECT, info, from.owner, nullptr, from.dacl, nullptr);
+    if (error != ERROR_SUCCESS) return false;
+    if (!copied.Load(replacement)) {
+        error = copied.error;
+        return false;
+    }
+    return MatchConfigAcl(from, copied);
 }
 
 std::wstring ConfigTemp() {
@@ -338,11 +359,17 @@ std::optional<WritableSnapshot> ReadConfig(HANDLE file, std::size_t limit) {
     return WritableSnapshot{*stamp, std::move(bytes), meta.FileAttributes};
 }
 
-bool WriteConfig(HANDLE file, std::string_view bytes) {
+bool WriteConfig(HANDLE file, std::string_view bytes, DWORD* error = nullptr) {
     if (bytes.size() > std::numeric_limits<DWORD>::max()) return false;
     DWORD wrote = 0;
-    return (bytes.empty() || (WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &wrote, nullptr) &&
-                               wrote == bytes.size())) && FlushFileBuffers(file);
+    if (!bytes.empty() && !WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &wrote, nullptr)) {
+        if (error) *error = GetLastError();
+        return false;
+    }
+    if (wrote != bytes.size()) return false;
+    if (FlushFileBuffers(file)) return true;
+    if (error) *error = GetLastError();
+    return false;
 }
 
 class WindowsWritableTarget final : public WritableTarget {
@@ -376,47 +403,84 @@ public:
 
     ReplaceStatus Replace(const FileStamp& expected, std::string_view bytes,
                           const std::function<bool(const ObjectID&)>& before_replace) override {
-        auto source = OpenCurrent();
+        last_replace = {"start", ERROR_SUCCESS};
+        constexpr auto rejected = ReplaceStatus::Rejected;
+        constexpr auto unknown = ReplaceStatus::Unknown;
+        DWORD error = ERROR_SUCCESS;
+        auto source = OpenCurrent(&error);
         ConfigAcl original_acl;
-        if (!source || RegularStamp(source.Get()) != expected || !Stable() || !original_acl.Load(source.Get()))
-            return ReplaceStatus::Rejected;
+        if (!source) return ReplaceFailure(rejected, "open-source", error);
+        if (RegularStamp(source.Get()) != expected) return ReplaceFailure(rejected, "source-stamp");
+        if (!Stable()) return ReplaceFailure(rejected, "parent-before");
+        if (!original_acl.Load(source.Get())) return ReplaceFailure(rejected, "source-acl", original_acl.error);
         const auto name = ConfigTemp();
-        if (name.empty()) return ReplaceStatus::Rejected;
+        if (name.empty()) return ReplaceFailure(rejected, "temp-name");
         const auto temp = canonical_ + L"\\" + name;
         Handle stage(CreateFileW(temp.c_str(), GENERIC_READ | GENERIC_WRITE | WRITE_DAC | WRITE_OWNER, 0, nullptr, CREATE_NEW,
                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
-        if (!stage) return ReplaceStatus::Rejected;
+        if (!stage) return ReplaceFailure(rejected, "create-stage", GetLastError());
         struct Cleanup {
             const std::wstring& path;
             Handle& file;
             ~Cleanup() { file = Handle(); DeleteFileW(path.c_str()); }
         } cleanup{temp, stage};
-        if (!UnredirectedName(stage.Get(), temp) || !CopyConfigAcl(original_acl, stage.Get()) ||
-            !TrustedConfigAcl(stage.Get(), false) || !WriteConfig(stage.Get(), bytes)) return ReplaceStatus::Rejected;
+        if (!UnredirectedName(stage.Get(), temp)) return ReplaceFailure(rejected, "stage-path");
+        if (!CopyConfigAcl(original_acl, stage.Get(), error)) return ReplaceFailure(rejected, "stage-acl-copy", error);
+        if (!TrustedConfigAcl(stage.Get(), false)) return ReplaceFailure(rejected, "stage-acl-trust");
+        if (!WriteConfig(stage.Get(), bytes, &error)) return ReplaceFailure(rejected, "stage-write", error);
         const auto staged = ReadConfig(stage.Get(), bytes.size());
-        if (!staged || staged->bytes != bytes || !before_replace(staged->stamp.identity)) return ReplaceStatus::Rejected;
-        if (!Stable() || RegularStamp(source.Get()) != expected) return ReplaceStatus::Rejected;
-        auto check = OpenCurrent();
-        if (!check || RegularStamp(check.Get()) != expected) return ReplaceStatus::Rejected;
+        if (!staged || staged->bytes != bytes) return ReplaceFailure(rejected, "stage-readback");
+        if (!before_replace(staged->stamp.identity)) return ReplaceFailure(rejected, "journal");
+        if (!Stable()) return ReplaceFailure(rejected, "parent-before-replace");
+        if (RegularStamp(source.Get()) != expected) return ReplaceFailure(rejected, "source-changed");
+        auto check = OpenCurrent(&error);
+        if (!check || RegularStamp(check.Get()) != expected) return ReplaceFailure(rejected, "recheck", error);
         // ReplaceFileW negotiates its own file sharing modes. Keep the
         // ancestor handles pinned and compare with the saved ACL after closing.
         stage = Handle();
         check = Handle();
         source = Handle();
         if (!ReplaceFileW(target_.c_str(), temp.c_str(), nullptr, 0, nullptr, nullptr)) {
-            const auto error = GetLastError();
+            error = GetLastError();
             if (error == ERROR_ACCESS_DENIED || error == ERROR_SHARING_VIOLATION || error == ERROR_LOCK_VIOLATION) {
                 const auto unchanged = OpenCurrent();
-                if (unchanged && RegularStamp(unchanged.Get()) == expected && Stable()) return ReplaceStatus::Rejected;
+                if (unchanged && RegularStamp(unchanged.Get()) == expected && Stable())
+                    return ReplaceFailure(rejected, "ReplaceFileW", error);
             }
-            return ReplaceStatus::Unknown;
+            return ReplaceFailure(unknown, "ReplaceFileW", error);
         }
-        const auto new_file = OpenCurrent();
-        const auto readback = new_file ? ReadConfig(new_file.Get(), bytes.size()) : std::nullopt;
+        const auto new_file = OpenCurrent(&error);
+        if (!new_file) return ReplaceFailure(unknown, "reopen", error);
+        const auto readback = ReadConfig(new_file.Get(), bytes.size());
         ConfigAcl new_acl;
-        return readback && readback->stamp.identity == staged->stamp.identity && readback->bytes == bytes &&
-            new_acl.Load(new_file.Get()) && MatchConfigAcl(original_acl, new_acl) && Stable() ?
-            ReplaceStatus::Replaced : ReplaceStatus::Unknown;
+        if (!readback) return ReplaceFailure(unknown, "readback");
+        if (readback->stamp.identity != staged->stamp.identity) return ReplaceFailure(unknown, "identity");
+        if (readback->bytes != bytes) return ReplaceFailure(unknown, "contents");
+        if (!new_acl.Load(new_file.Get())) return ReplaceFailure(unknown, "readback-acl", new_acl.error);
+        if (!MatchConfigAcl(original_acl, new_acl)) {
+            if (original_acl.protected_dacl || new_acl.protected_dacl ||
+                !EqualSid(original_acl.owner, new_acl.owner) ||
+                !detail::DuplicatedInheritedGrants(original_acl.dacl, new_acl.dacl))
+                return ReplaceFailure(unknown, "acl-mismatch");
+
+            // Reopen the verified object, never a path. Block deletes, recheck
+            // the stamp and ACL, then restore only the original inherited DACL.
+            Handle fix(ReOpenFile(new_file.Get(), GENERIC_READ | WRITE_DAC, FILE_SHARE_READ, FILE_FLAG_OPEN_REPARSE_POINT));
+            if (!fix) return ReplaceFailure(unknown, "acl-reopen", GetLastError());
+            ConfigAcl current;
+            if (!current.Load(fix.Get())) return ReplaceFailure(unknown, "acl-recheck", current.error);
+            if (!MatchConfigAcl(new_acl, current) || !Stable() || RegularStamp(fix.Get()) != readback->stamp)
+                return ReplaceFailure(unknown, "acl-changed");
+            error = SetSecurityInfo(fix.Get(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | UNPROTECTED_DACL_SECURITY_INFORMATION,
+                                    nullptr, nullptr, original_acl.dacl, nullptr);
+            if (error != ERROR_SUCCESS) return ReplaceFailure(unknown, "SetSecurityInfo", error);
+            ConfigAcl restored;
+            if (!restored.Load(fix.Get())) return ReplaceFailure(unknown, "acl-readback", restored.error);
+            if (!MatchConfigAcl(original_acl, restored)) return ReplaceFailure(unknown, "acl-restore-mismatch");
+        }
+        if (!Stable()) return ReplaceFailure(unknown, "parent-after");
+        last_replace = {"replaced", ERROR_SUCCESS};
+        return ReplaceStatus::Replaced;
     }
 
 private:
@@ -425,10 +489,14 @@ private:
         return current.Pin() && current.lineage_ == lineage_;
     }
 
-    Handle OpenCurrent() const {
+    Handle OpenCurrent(DWORD* error = nullptr) const {
         Handle file(CreateFileW(target_.c_str(), GENERIC_READ | READ_CONTROL, FILE_SHARE_READ | FILE_SHARE_DELETE,
                                  nullptr, OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS, nullptr));
-        const auto stamp = file ? RegularStamp(file.Get()) : std::nullopt;
+        if (!file) {
+            if (error) *error = GetLastError();
+            return Handle();
+        }
+        const auto stamp = RegularStamp(file.Get());
         if (!stamp || stamp->identity[0] != lineage_.back()[0] || !UnredirectedName(file.Get(), target_) ||
             !TrustedConfigAcl(file.Get(), false)) return Handle();
         return file;
@@ -603,6 +671,8 @@ std::unique_ptr<Spool> CreateSpool(const std::string& path) {
     if (!file) return nullptr;
     return std::make_unique<WindowsSpool>(std::move(file));
 }
+
+test::ReplaceDiagnostic test::LastReplaceDiagnostic() { return last_replace; }
 
 bool SecureRandom(void* output, std::size_t len) {
     if (len > std::numeric_limits<ULONG>::max()) return false;
