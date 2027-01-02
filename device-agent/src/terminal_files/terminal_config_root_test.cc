@@ -7,6 +7,9 @@
 #endif
 #include <windows.h>
 #include <winioctl.h>
+#include <aclapi.h>
+
+#include "terminal_files/config_acl_windows.h"
 #endif
 
 #include <algorithm>
@@ -25,6 +28,57 @@ void Check(bool condition, const char* failure) {
 }
 
 #if defined(_WIN32)
+void ExerciseInheritedGrants() {
+    BYTE system[SECURITY_MAX_SID_SIZE], admin[SECURITY_MAX_SID_SIZE];
+    DWORD sys_size = sizeof(system), admin_size = sizeof(admin);
+    Check(CreateWellKnownSid(WinLocalSystemSid, nullptr, system, &sys_size) &&
+          CreateWellKnownSid(WinBuiltinAdministratorsSid, nullptr, admin, &admin_size), "ACL principals");
+    alignas(ACL) BYTE source[512], result[512];
+    auto* before = reinterpret_cast<PACL>(source);
+    auto* after = reinterpret_cast<PACL>(result);
+    const auto pair = [&](PACL list, DWORD flags, bool reversed = false) {
+        Check(AddAccessAllowedAceEx(list, ACL_REVISION, flags, FILE_ALL_ACCESS, reversed ? admin : system) &&
+              AddAccessAllowedAceEx(list, ACL_REVISION, flags, FILE_ALL_ACCESS, reversed ? system : admin), "ACL pair");
+    };
+    Check(InitializeAcl(before, sizeof(source), ACL_REVISION), "source ACL");
+    pair(before, INHERITED_ACE);
+    const auto matches = [&] { return files::detail::DuplicatedInheritedGrants(before, after); };
+    Check(InitializeAcl(after, sizeof(result), ACL_REVISION), "new ACL");
+    pair(after, 0);
+    Check(!matches(), "explicit grants alone");
+    pair(after, INHERITED_ACE);
+    Check(matches(), "exact explicit copies followed by original inherited grants");
+    void* raw = nullptr;
+    Check(GetAce(after, 0, &raw), "explicit grant");
+    auto* grant = static_cast<ACCESS_ALLOWED_ACE*>(raw);
+    grant->Mask ^= FILE_WRITE_DATA;
+    Check(!matches(), "different access mask");
+    grant->Mask ^= FILE_WRITE_DATA;
+    grant->Header.AceType = ACCESS_DENIED_ACE_TYPE;
+    Check(!matches(), "deny is never an explicit copy");
+    Check(InitializeAcl(after, sizeof(result), ACL_REVISION), "reset ACL");
+    pair(after, 0, true);
+    pair(after, INHERITED_ACE);
+    Check(!matches(), "different principal order");
+    Check(InitializeAcl(after, sizeof(result), ACL_REVISION), "reset inherited ACL");
+    pair(after, 0);
+    pair(after, 0);
+    Check(!matches(), "inheritance was lost");
+}
+
+std::vector<BYTE> ReadDacl(const fs::path& path) {
+    // Use the same inheritance model as GetSecurityInfo on the open handle.
+    // Legacy GetFileSecurityW can omit INHERITED_ACE before auto-inheritance.
+    PACL dacl = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    const auto status = GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
+                                              nullptr, nullptr, &dacl, nullptr, &descriptor);
+    std::unique_ptr<void, decltype(&LocalFree)> release(descriptor, LocalFree);
+    Check(status == ERROR_SUCCESS && dacl && IsValidAcl(dacl), "read DACL");
+    const auto* data = reinterpret_cast<const BYTE*>(dacl);
+    return {data, data + dacl->AclSize};
+}
+
 void CreateJunction(const fs::path& junction, const fs::path& target) {
     Check(fs::create_directory(junction), "create junction directory");
     const auto file = CreateFileW(junction.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
@@ -126,16 +180,22 @@ void ExerciseRoot() {
     Check(target->Replace(old->stamp, "null", [](const auto&) { return false; }) == files::ReplaceStatus::Rejected,
           "refuse before journal durability");
     Check(target->Read(1024)->stamp == old->stamp, "original remains intact");
-    files::ObjectID stage{};
-    const auto result = target->Replace(old->stamp, "null", [&](const auto& identity) { stage = identity; return true; });
 #if defined(_WIN32)
-    if (result != files::ReplaceStatus::Replaced) {
+    const auto original_dacl = ReadDacl(file);
+#endif
+    files::ObjectID stage{};
+    const auto replacement = target->Replace(old->stamp, "null", [&](const auto& identity) {
+        stage = identity;
+        return true;
+    });
+#if defined(_WIN32)
+    if (replacement != files::ReplaceStatus::Replaced) {
         const auto diag = files::test::LastReplaceDiagnostic();
-        std::cerr << "replace status=" << static_cast<int>(result) << " step=" << diag.step
+        std::cerr << "replace status=" << static_cast<int>(replacement) << " step=" << diag.step
                   << " win32=" << diag.win32 << '\n';
     }
 #endif
-    Check(result == files::ReplaceStatus::Replaced, "atomic replace");
+    Check(replacement == files::ReplaceStatus::Replaced, "atomic replace");
     const auto readback = target->Read(1024);
     Check(readback && readback->stamp.identity == stage && readback->bytes == "null", "stage identity equals final file");
     Check(target->Replace(old->stamp, "{}", [](const auto&) { return true; }) == files::ReplaceStatus::Rejected,
@@ -163,6 +223,7 @@ void ExerciseRoot() {
     std::ofstream(file) << "null";
     Check(!target->Read(1024), "lineage drift detected after pinning");
 #else
+    Check(ReadDacl(file) == original_dacl, "atomic replace preserves the exact DACL");
     struct BlockingShare {
         HANDLE handle = INVALID_HANDLE_VALUE;
         ~BlockingShare() { if (handle != INVALID_HANDLE_VALUE) CloseHandle(handle); }
@@ -177,6 +238,11 @@ void ExerciseRoot() {
             Check(blocker.handle != INVALID_HANDLE_VALUE, "open fixture without delete sharing");
             return true;
         });
+        const auto diag = files::test::LastReplaceDiagnostic();
+        std::cout << "sharing fixture step=" << diag.step << " win32=" << diag.win32 << '\n';
+        Check(std::string_view(diag.step) == "ReplaceFileW" &&
+              (diag.win32 == ERROR_SHARING_VIOLATION || diag.win32 == ERROR_ACCESS_DENIED ||
+               diag.win32 == ERROR_LOCK_VIOLATION), "capture native replacement failure");
         Check(blocker.handle != INVALID_HANDLE_VALUE && result == files::ReplaceStatus::Rejected,
               "sharing violation proved unchanged");
         const auto retained = target->Read(1024);
@@ -197,6 +263,9 @@ int main() {
             Check(!files::OpenWritableTarget("/tmp/unavailable", "settings.json"), "unsupported writable target");
             Check(!files::OpenConfigBackupDirectory("/tmp/unavailable"), "unsupported private journal");
         } else {
+#if defined(_WIN32)
+            ExerciseInheritedGrants();
+#endif
             ExerciseRoot();
         }
     } catch (const std::exception& e) {
